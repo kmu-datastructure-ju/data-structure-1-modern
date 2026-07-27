@@ -1,1 +1,20 @@
-<Solution />
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="ArrayList/ArrayList.vcxproj" Id="a7d18bbd-8b99-4460-84e1-28ee29e26871" />
+  <Project Path="ArrayQueue/ArrayQueue.vcxproj" Id="814c54e1-7bf9-45d0-8f29-4b5309919fef" />
+  <Project Path="ArrayStack/ArrayStack.vcxproj" Id="a1dda195-e259-4eed-a89e-fd5b55862f9a" />
+  <Project Path="Calculator/Calculator.vcxproj" Id="bac9986f-d4bd-45e8-81e1-83fe77358350" />
+  <Project Path="CircularLinkedList/CircularLinkedList.vcxproj" Id="daf853aa-56b4-45c3-aa38-75d41cff1656" />
+  <Project Path="DoubleLinkedList/DoubleLinkedList.vcxproj" Id="1f4b0dd2-5672-4c07-a117-864fbb578501" />
+  <Project Path="LinkedDeque/LinkedDeque.vcxproj" Id="f75895e9-0f41-44a7-aa29-6d7c7ace84bd" />
+  <Project Path="LinkedList/LinkedList.vcxproj" Id="f09ee3b0-05c6-439c-a9fe-89e0441a6a01" />
+  <Project Path="LinkedQueue/LinkedQueue.vcxproj" Id="7ff1f6a6-7024-46b8-9acc-87b090f52e10" />
+  <Project Path="LinkedStack/LinkedStack.vcxproj" Id="95045598-d27a-4dc2-ae66-650ed448f11e" />
+  <Project Path="MyInteger/MyInteger.vcxproj" Id="5022e911-8c20-494b-8fbe-d5d28144e7f2" />
+  <Project Path="Polynomial/Polynomial.vcxproj" Id="32055bc5-0d40-43ad-9f56-97d0e7e0b07f" />
+  <Project Path="ProcessScheduling/ProcessScheduling.vcxproj" Id="194b9279-7351-4c85-9bed-1b42a8ac6774" />
+  <Project Path="SparseMatrix/SparseMatrix.vcxproj" Id="0e30ff86-d4d5-4237-9588-c838f382f035" />
+</Solution>
