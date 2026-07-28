@@ -1,150 +1,103 @@
+#include "ArrayList.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "ArrayList.h"
-
-static const char* getErrorMessage(ERROR error) {
-    switch (error) {
-    case ERROR_NONE:
-        return "No error";
-    case ERROR_NULL_POINTER:
-        return "Null pointer";
-    case ERROR_INVALID_CAPACITY:
-        return "Invalid capacity";
-    case ERROR_MEMORY_ALLOCATION:
-        return "Memory allocation failed";
-    case ERROR_EMPTY:
-        return "Array list is empty";
-    case ERROR_FULL:
-        return "Array list is full";
-    case ERROR_OUT_OF_RANGE:
-        return "Index is out of range";
+static const char* statusToString(STATUS status) {
+    switch (status) {
+    case STATUS_SUCCESS:
+        return "success";
+    case STATUS_NULL_POINTER:
+        return "null pointer";
+    case STATUS_INVALID_CAPACITY:
+        return "invalid capacity";
+    case STATUS_MEMORY_ALLOCATION:
+        return "memory allocation failure";
+    case STATUS_EMPTY:
+        return "empty list";
+    case STATUS_FULL:
+        return "full list";
+    case STATUS_OUT_OF_RANGE:
+        return "position out of range";
     default:
-        return "Unknown error";
+        return "unknown status";
     }
 }
 
-static int checkError(const char* operation, ERROR error) {
-    if (error == ERROR_NONE) {
+static int checkStatus(const char* operation, STATUS status) {
+    if (status == STATUS_SUCCESS) {
         return 1;
     }
 
-    fprintf(
-        stderr,
-        "%s failed: %s\n",
-        operation,
-        getErrorMessage(error)
-    );
-
+    printf("%s failed: %s\n", operation, statusToString(status));
     return 0;
 }
 
 int main(void) {
-    arrayListResult createResult;
-    arrayListIntResult intResult;
-    elementArrayListResult elementResult;
-    arrayList* list;
-    ERROR error;
+    arrayList* list = createArrayList(5);
+    elementArrayList item;
+    STATUS status;
 
-    createResult = createArrayList(5);
-    if (!checkError("createArrayList", createResult.error)) {
+    if (list == NULL) {
+        printf("createArrayList failed.\n");
         return EXIT_FAILURE;
     }
 
-    list = createResult.value;
-
-    error = insertArrayList(list, 0, 10);
-    if (!checkError("insertArrayList", error)) {
+    status = insertArrayList(list, 0, 10);
+    if (!checkStatus("insert 10", status)) {
         destroyArrayList(list);
         return EXIT_FAILURE;
     }
 
-    error = insertArrayList(list, 1, 30);
-    if (!checkError("insertArrayList", error)) {
+    status = insertArrayList(list, 1, 30);
+    if (!checkStatus("insert 30", status)) {
         destroyArrayList(list);
         return EXIT_FAILURE;
     }
 
-    error = insertArrayList(list, 1, 20);
-    if (!checkError("insertArrayList", error)) {
+    status = insertArrayList(list, 1, 20);
+    if (!checkStatus("insert 20", status)) {
         destroyArrayList(list);
         return EXIT_FAILURE;
     }
 
-    if (!checkError("printArrayList", printArrayList(list))) {
-        destroyArrayList(list);
-        return EXIT_FAILURE;
+    checkStatus("print", printArrayList(list));
+
+    printf("Size: %d\n", sizeArrayList(list));
+    printf("Capacity: %d\n", capacityArrayList(list));
+    printf("Is empty: %d\n", isEmptyArrayList(list));
+    printf("Is full: %d\n", isFullArrayList(list));
+
+    status = getItemArrayList(list, 1, &item);
+    if (checkStatus("get index 1", status)) {
+        printf("Item at index 1: %d\n", item);
     }
 
-    intResult = sizeArrayList(list);
-    if (!checkError("sizeArrayList", intResult.error)) {
-        destroyArrayList(list);
-        return EXIT_FAILURE;
-    }
-    printf("Size: %d\n", intResult.value);
-
-    intResult = capacityArrayList(list);
-    if (!checkError("capacityArrayList", intResult.error)) {
-        destroyArrayList(list);
-        return EXIT_FAILURE;
-    }
-    printf("Capacity: %d\n", intResult.value);
-
-    elementResult = getItemArrayList(list, 1);
-    if (!checkError("getItemArrayList", elementResult.error)) {
-        destroyArrayList(list);
-        return EXIT_FAILURE;
-    }
-    printf("Item at index 1: %d\n", elementResult.value);
-
-    error = replaceItemArrayList(list, 1, 25);
-    if (!checkError("replaceItemArrayList", error)) {
-        destroyArrayList(list);
-        return EXIT_FAILURE;
+    status = replaceItemArrayList(list, 1, 25);
+    if (checkStatus("replace index 1", status)) {
+        checkStatus("print", printArrayList(list));
     }
 
-    printf("After replacement:\n");
-    if (!checkError("printArrayList", printArrayList(list))) {
-        destroyArrayList(list);
-        return EXIT_FAILURE;
+    status = deleteArrayList(list, 0, &item);
+    if (checkStatus("delete index 0", status)) {
+        printf("Deleted item: %d\n", item);
+        checkStatus("print", printArrayList(list));
     }
 
-    elementResult = deleteArrayList(list, 0);
-    if (!checkError("deleteArrayList", elementResult.error)) {
-        destroyArrayList(list);
-        return EXIT_FAILURE;
-    }
-    printf("Deleted item: %d\n", elementResult.value);
+    status = getItemArrayList(list, 99, &item);
+    checkStatus("get index 99", status);
 
-    printf("After deletion:\n");
-    if (!checkError("printArrayList", printArrayList(list))) {
-        destroyArrayList(list);
-        return EXIT_FAILURE;
+    status = clearArrayList(list);
+    if (checkStatus("clear", status)) {
+        checkStatus("print", printArrayList(list));
+        printf("Is empty after clear: %d\n", isEmptyArrayList(list));
     }
 
-    intResult = isEmptyArrayList(list);
-    if (!checkError("isEmptyArrayList", intResult.error)) {
-        destroyArrayList(list);
+    status = destroyArrayList(list);
+    if (!checkStatus("destroy", status)) {
         return EXIT_FAILURE;
     }
-    printf("Is empty: %s\n", intResult.value ? "yes" : "no");
-
-    error = initArrayList(list);
-    if (!checkError("initArrayList", error)) {
-        destroyArrayList(list);
-        return EXIT_FAILURE;
-    }
-
-    printf("After initialization:\n");
-    if (!checkError("printArrayList", printArrayList(list))) {
-        destroyArrayList(list);
-        return EXIT_FAILURE;
-    }
-
-    error = destroyArrayList(list);
-    if (!checkError("destroyArrayList", error)) {
-        return EXIT_FAILURE;
-    }
+    list = NULL;
 
     return EXIT_SUCCESS;
 }

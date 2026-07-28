@@ -4,123 +4,101 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static arrayListIntResult makeIntResult(ERROR error, int value) {
-    arrayListIntResult result;
-
-    result.error = error;
-    result.value = value;
-
-    return result;
+static int isValidInsertPosition(const arrayList* al, int pos) {
+    return pos >= 0 && pos <= al->size;
 }
 
-static elementArrayListResult makeElementResult(
-    ERROR error,
-    elementArrayList value
-) {
-    elementArrayListResult result;
-
-    result.error = error;
-    result.value = value;
-
-    return result;
+static int isValidItemPosition(const arrayList* al, int pos) {
+    return pos >= 0 && pos < al->size;
 }
 
-arrayListResult createArrayList(int capacity) {
-    arrayListResult result;
+arrayList* createArrayList(int capacity) {
     arrayList* al;
 
-    result.error = ERROR_NONE;
-    result.value = NULL;
-
     if (capacity <= 0) {
-        result.error = ERROR_INVALID_CAPACITY;
-        return result;
+        return NULL;
     }
 
     if ((size_t)capacity > SIZE_MAX / sizeof(elementArrayList)) {
-        result.error = ERROR_INVALID_CAPACITY;
-        return result;
+        return NULL;
     }
 
     al = malloc(sizeof(arrayList));
     if (al == NULL) {
-        result.error = ERROR_MEMORY_ALLOCATION;
-        return result;
+        return NULL;
     }
 
     al->data = malloc(sizeof(elementArrayList) * (size_t)capacity);
     if (al->data == NULL) {
         free(al);
-        result.error = ERROR_MEMORY_ALLOCATION;
-        return result;
+        return NULL;
     }
 
     al->size = 0;
     al->capacity = capacity;
-    result.value = al;
 
-    return result;
+    return al;
 }
 
-ERROR destroyArrayList(arrayList* al) {
+STATUS destroyArrayList(arrayList* al) {
     if (al == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
     free(al->data);
     al->data = NULL;
     free(al);
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-arrayListIntResult isEmptyArrayList(const arrayList* al) {
+int isEmptyArrayList(const arrayList* al) {
     if (al == NULL) {
-        return makeIntResult(ERROR_NULL_POINTER, 0);
+        return -1;
     }
 
-    return makeIntResult(ERROR_NONE, al->size == 0);
+    return al->size == 0;
 }
 
-arrayListIntResult isFullArrayList(const arrayList* al) {
+int isFullArrayList(const arrayList* al) {
     if (al == NULL) {
-        return makeIntResult(ERROR_NULL_POINTER, 0);
+        return -1;
     }
 
-    return makeIntResult(ERROR_NONE, al->size == al->capacity);
+    return al->size == al->capacity;
 }
 
-arrayListIntResult sizeArrayList(const arrayList* al) {
+int sizeArrayList(const arrayList* al) {
     if (al == NULL) {
-        return makeIntResult(ERROR_NULL_POINTER, 0);
+        return -1;
     }
 
-    return makeIntResult(ERROR_NONE, al->size);
+    return al->size;
 }
 
-arrayListIntResult capacityArrayList(const arrayList* al) {
+int capacityArrayList(const arrayList* al) {
     if (al == NULL) {
-        return makeIntResult(ERROR_NULL_POINTER, 0);
+        return -1;
     }
 
-    return makeIntResult(ERROR_NONE, al->capacity);
+    return al->capacity;
 }
 
-ERROR insertArrayList(
+STATUS insertArrayList(
     arrayList* al,
     int pos,
     elementArrayList item
 ) {
     if (al == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    if (al->size >= al->capacity) {
-        return ERROR_FULL;
+    if (isFullArrayList(al)) {
+        return STATUS_FULL;
     }
 
-    if (pos < 0 || pos > al->size) {
-        return ERROR_OUT_OF_RANGE;
+    if (!isValidInsertPosition(al, pos)) {
+        return STATUS_OUT_OF_RANGE;
     }
 
     for (int i = al->size; i > pos; i--) {
@@ -130,25 +108,27 @@ ERROR insertArrayList(
     al->data[pos] = item;
     al->size++;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-elementArrayListResult deleteArrayList(arrayList* al, int pos) {
-    elementArrayList item;
-
-    if (al == NULL) {
-        return makeElementResult(ERROR_NULL_POINTER, 0);
+STATUS deleteArrayList(
+    arrayList* al,
+    int pos,
+    elementArrayList* outItem
+) {
+    if (al == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (al->size == 0) {
-        return makeElementResult(ERROR_EMPTY, 0);
+    if (isEmptyArrayList(al)) {
+        return STATUS_EMPTY;
     }
 
-    if (pos < 0 || pos >= al->size) {
-        return makeElementResult(ERROR_OUT_OF_RANGE, 0);
+    if (!isValidItemPosition(al, pos)) {
+        return STATUS_OUT_OF_RANGE;
     }
 
-    item = al->data[pos];
+    *outItem = al->data[pos];
 
     for (int i = pos; i < al->size - 1; i++) {
         al->data[i] = al->data[i + 1];
@@ -156,63 +136,66 @@ elementArrayListResult deleteArrayList(arrayList* al, int pos) {
 
     al->size--;
 
-    return makeElementResult(ERROR_NONE, item);
+    return STATUS_SUCCESS;
 }
 
-ERROR initArrayList(arrayList* al) {
+STATUS clearArrayList(arrayList* al) {
     if (al == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
     al->size = 0;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-elementArrayListResult getItemArrayList(
+STATUS getItemArrayList(
     const arrayList* al,
-    int pos
+    int pos,
+    elementArrayList* outItem
 ) {
-    if (al == NULL) {
-        return makeElementResult(ERROR_NULL_POINTER, 0);
+    if (al == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (al->size == 0) {
-        return makeElementResult(ERROR_EMPTY, 0);
+    if (isEmptyArrayList(al)) {
+        return STATUS_EMPTY;
     }
 
-    if (pos < 0 || pos >= al->size) {
-        return makeElementResult(ERROR_OUT_OF_RANGE, 0);
+    if (!isValidItemPosition(al, pos)) {
+        return STATUS_OUT_OF_RANGE;
     }
 
-    return makeElementResult(ERROR_NONE, al->data[pos]);
+    *outItem = al->data[pos];
+
+    return STATUS_SUCCESS;
 }
 
-ERROR replaceItemArrayList(
+STATUS replaceItemArrayList(
     arrayList* al,
     int pos,
     elementArrayList item
 ) {
     if (al == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    if (al->size == 0) {
-        return ERROR_EMPTY;
+    if (isEmptyArrayList(al)) {
+        return STATUS_EMPTY;
     }
 
-    if (pos < 0 || pos >= al->size) {
-        return ERROR_OUT_OF_RANGE;
+    if (!isValidItemPosition(al, pos)) {
+        return STATUS_OUT_OF_RANGE;
     }
 
     al->data[pos] = item;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-ERROR printArrayList(const arrayList* al) {
+STATUS printArrayList(const arrayList* al) {
     if (al == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
     printf("Array List: ");
@@ -227,5 +210,5 @@ ERROR printArrayList(const arrayList* al) {
 
     printf("\n");
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }

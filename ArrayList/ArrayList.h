@@ -3,15 +3,15 @@
 
 typedef int elementArrayList;
 
-typedef enum errorType {
-    ERROR_NONE = 0,
-    ERROR_NULL_POINTER,
-    ERROR_INVALID_CAPACITY,
-    ERROR_MEMORY_ALLOCATION,
-    ERROR_EMPTY,
-    ERROR_FULL,
-    ERROR_OUT_OF_RANGE
-} ERROR;
+typedef enum statusType {
+    STATUS_SUCCESS = 0,
+    STATUS_NULL_POINTER,
+    STATUS_INVALID_CAPACITY,
+    STATUS_MEMORY_ALLOCATION,
+    STATUS_EMPTY,
+    STATUS_FULL,
+    STATUS_OUT_OF_RANGE
+} STATUS;
 
 typedef struct arrayListType {
     elementArrayList* data;
@@ -19,34 +19,41 @@ typedef struct arrayListType {
     int capacity;
 } arrayList;
 
-typedef struct arrayListResultType {
-    ERROR error;
-    arrayList* value;
-} arrayListResult;
+extern arrayList* createArrayList(int capacity);
+extern STATUS destroyArrayList(arrayList* al);
 
-typedef struct arrayListIntResultType {
-    ERROR error;
-    int value;
-} arrayListIntResult;
+/* These query functions return -1 when al is NULL. */
+extern int isEmptyArrayList(const arrayList* al);
+extern int isFullArrayList(const arrayList* al);
+extern int sizeArrayList(const arrayList* al);
+extern int capacityArrayList(const arrayList* al);
 
-typedef struct elementArrayListResultType {
-    ERROR error;
-    elementArrayList value;
-} elementArrayListResult;
+extern STATUS insertArrayList(
+    arrayList* al,
+    int pos,
+    elementArrayList item
+);
 
-extern arrayListResult createArrayList(int capacity);
-extern ERROR destroyArrayList(arrayList* al);
+extern STATUS deleteArrayList(
+    arrayList* al,
+    int pos,
+    elementArrayList* outItem
+);
 
-extern arrayListIntResult isEmptyArrayList(const arrayList* al);
-extern arrayListIntResult isFullArrayList(const arrayList* al);
-extern arrayListIntResult sizeArrayList(const arrayList* al);
-extern arrayListIntResult capacityArrayList(const arrayList* al);
+extern STATUS clearArrayList(arrayList* al);
 
-extern ERROR insertArrayList(arrayList* al, int pos,elementArrayList item);
-extern elementArrayListResult deleteArrayList(arrayList* al, int pos);
-extern ERROR initArrayList(arrayList* al);
-extern elementArrayListResult getItemArrayList(const arrayList* al, int pos);
-extern ERROR replaceItemArrayList(arrayList* al, int pos, elementArrayList item);
-extern ERROR printArrayList(const arrayList* al);
+extern STATUS getItemArrayList(
+    const arrayList* al,
+    int pos,
+    elementArrayList* outItem
+);
+
+extern STATUS replaceItemArrayList(
+    arrayList* al,
+    int pos,
+    elementArrayList item
+);
+
+extern STATUS printArrayList(const arrayList* al);
 
 #endif
