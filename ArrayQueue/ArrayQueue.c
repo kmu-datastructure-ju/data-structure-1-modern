@@ -1,186 +1,165 @@
+#include "ArrayQueue.h"
+
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "ArrayQueue.h"
-
-arrayQueueResult createArrayQueue(int capacity) {
-    arrayQueueResult result = { ERROR_NONE, NULL };
-    ArrayQueue* q;
+ArrayQueue* createArrayQueue(int capacity) {
+    ArrayQueue* queue;
 
     if (capacity <= 0) {
-        result.error = ERROR_INVALID_CAPACITY;
-        return result;
+        return NULL;
     }
 
-    q = malloc(sizeof(*q));
-    if (q == NULL) {
-        result.error = ERROR_MEMORY_ALLOCATION;
-        return result;
+    if ((size_t)capacity > SIZE_MAX / sizeof(queueElement)) {
+        return NULL;
     }
 
-    q->data = malloc(sizeof(*q->data) * (size_t)capacity);
-    if (q->data == NULL) {
-        free(q);
-        result.error = ERROR_MEMORY_ALLOCATION;
-        return result;
+    queue = malloc(sizeof(*queue));
+    if (queue == NULL) {
+        return NULL;
     }
 
-    q->front = 0;
-    q->rear = 0;
-    q->count = 0;
-    q->capacity = capacity;
+    queue->data = malloc(sizeof(*queue->data) * (size_t)capacity);
+    if (queue->data == NULL) {
+        free(queue);
+        return NULL;
+    }
 
-    result.value = q;
-    return result;
+    queue->front = 0;
+    queue->rear = 0;
+    queue->count = 0;
+    queue->capacity = capacity;
+
+    return queue;
 }
 
-ERROR destroyArrayQueue(ArrayQueue* q) {
-    if (q == NULL) {
-        return ERROR_NULL_POINTER;
+STATUS destroyArrayQueue(ArrayQueue* queue) {
+    if (queue == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    free(q->data);
-    free(q);
+    free(queue->data);
+    queue->data = NULL;
+    free(queue);
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-arrayQueueIntResult emptyArrayQueue(const ArrayQueue* q) {
-    arrayQueueIntResult result = { ERROR_NONE, 0 };
-
-    if (q == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+int emptyArrayQueue(const ArrayQueue* queue) {
+    if (queue == NULL) {
+        return -1;
     }
 
-    result.value = (q->count == 0);
-    return result;
+    return queue->count == 0;
 }
 
-arrayQueueIntResult fullArrayQueue(const ArrayQueue* q) {
-    arrayQueueIntResult result = { ERROR_NONE, 0 };
-
-    if (q == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+int fullArrayQueue(const ArrayQueue* queue) {
+    if (queue == NULL) {
+        return -1;
     }
 
-    result.value = (q->count == q->capacity);
-    return result;
+    return queue->count == queue->capacity;
 }
 
-arrayQueueIntResult sizeArrayQueue(const ArrayQueue* q) {
-    arrayQueueIntResult result = { ERROR_NONE, 0 };
-
-    if (q == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+int sizeArrayQueue(const ArrayQueue* queue) {
+    if (queue == NULL) {
+        return -1;
     }
 
-    result.value = q->count;
-    return result;
+    return queue->count;
 }
 
-arrayQueueIntResult capacityArrayQueue(const ArrayQueue* q) {
-    arrayQueueIntResult result = { ERROR_NONE, 0 };
-
-    if (q == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+int capacityArrayQueue(const ArrayQueue* queue) {
+    if (queue == NULL) {
+        return -1;
     }
 
-    result.value = q->capacity;
-    return result;
+    return queue->capacity;
 }
 
-ERROR enqueueArrayQueue(ArrayQueue* q, queueElement item) {
-    if (q == NULL) {
-        return ERROR_NULL_POINTER;
+STATUS enqueueArrayQueue(ArrayQueue* queue, queueElement item) {
+    if (queue == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (q->count == q->capacity) {
-        return ERROR_FULL;
+    if (fullArrayQueue(queue)) {
+        return STATUS_FULL;
     }
 
-    q->data[q->rear] = item;
-    q->rear = (q->rear + 1) % q->capacity;
-    q->count++;
+    queue->data[queue->rear] = item;
+    queue->rear = (queue->rear + 1) % queue->capacity;
+    queue->count++;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-queueElementResult dequeueArrayQueue(ArrayQueue* q) {
-    queueElementResult result = { ERROR_NONE, 0 };
-
-    if (q == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+STATUS dequeueArrayQueue(ArrayQueue* queue, queueElement* outItem) {
+    if (queue == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (q->count == 0) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (emptyArrayQueue(queue)) {
+        return STATUS_EMPTY;
     }
 
-    result.value = q->data[q->front];
-    q->front = (q->front + 1) % q->capacity;
-    q->count--;
+    *outItem = queue->data[queue->front];
+    queue->front = (queue->front + 1) % queue->capacity;
+    queue->count--;
 
-    return result;
+    return STATUS_SUCCESS;
 }
 
-queueElementResult peekArrayQueue(const ArrayQueue* q) {
-    queueElementResult result = { ERROR_NONE, 0 };
-
-    if (q == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+STATUS peekArrayQueue(const ArrayQueue* queue, queueElement* outItem) {
+    if (queue == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (q->count == 0) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (emptyArrayQueue(queue)) {
+        return STATUS_EMPTY;
     }
 
-    result.value = q->data[q->front];
-    return result;
+    *outItem = queue->data[queue->front];
+
+    return STATUS_SUCCESS;
 }
 
-ERROR initArrayQueue(ArrayQueue* q) {
-    if (q == NULL) {
-        return ERROR_NULL_POINTER;
+STATUS clearArrayQueue(ArrayQueue* queue) {
+    if (queue == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    q->front = 0;
-    q->rear = 0;
-    q->count = 0;
+    queue->front = 0;
+    queue->rear = 0;
+    queue->count = 0;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-ERROR printArrayQueue(const ArrayQueue* q) {
+STATUS printArrayQueue(const ArrayQueue* queue) {
     int index;
 
-    if (q == NULL) {
-        return ERROR_NULL_POINTER;
+    if (queue == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
     printf("Array Queue:\n");
-    printf("Size: %d, Capacity: %d\n", q->count, q->capacity);
-    printf("Front: %d, Rear: %d\n", q->front, q->rear);
+    printf("Size: %d, Capacity: %d\n", queue->count, queue->capacity);
+    printf("Front: %d, Rear: %d\n", queue->front, queue->rear);
     printf("Data: ");
 
-    index = q->front;
-    for (int i = 0; i < q->count; i++) {
-        printf("%d", q->data[index]);
+    index = queue->front;
+    for (int i = 0; i < queue->count; i++) {
+        printf("%d", queue->data[index]);
 
-        if (i < q->count - 1) {
+        if (i < queue->count - 1) {
             printf(", ");
         }
 
-        index = (index + 1) % q->capacity;
+        index = (index + 1) % queue->capacity;
     }
 
     printf("\n");
-    return ERROR_NONE;
+
+    return STATUS_SUCCESS;
 }

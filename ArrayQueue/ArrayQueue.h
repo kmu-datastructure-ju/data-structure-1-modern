@@ -3,14 +3,12 @@
 
 typedef int queueElement;
 
-typedef enum errorType {
-    ERROR_NONE = 0,
-    ERROR_NULL_POINTER,
-    ERROR_INVALID_CAPACITY,
-    ERROR_MEMORY_ALLOCATION,
-    ERROR_EMPTY,
-    ERROR_FULL
-} ERROR;
+typedef enum statusType {
+    STATUS_SUCCESS = 0,
+    STATUS_NULL_POINTER,
+    STATUS_EMPTY,
+    STATUS_FULL
+} STATUS;
 
 typedef struct arrayQueueType {
     int front;
@@ -20,33 +18,18 @@ typedef struct arrayQueueType {
     queueElement* data;
 } ArrayQueue;
 
-typedef struct arrayQueueResultType {
-    ERROR error;
-    ArrayQueue* value;
-} arrayQueueResult;
+extern ArrayQueue* createArrayQueue(int capacity);
+extern STATUS destroyArrayQueue(ArrayQueue* queue);
 
-typedef struct arrayQueueIntResultType {
-    ERROR error;
-    int value;
-} arrayQueueIntResult;
+extern int emptyArrayQueue(const ArrayQueue* queue);
+extern int fullArrayQueue(const ArrayQueue* queue);
+extern int sizeArrayQueue(const ArrayQueue* queue);
+extern int capacityArrayQueue(const ArrayQueue* queue);
 
-typedef struct queueElementResultType {
-    ERROR error;
-    queueElement value;
-} queueElementResult;
-
-extern arrayQueueResult createArrayQueue(int capacity);
-extern ERROR destroyArrayQueue(ArrayQueue* q);
-
-extern arrayQueueIntResult emptyArrayQueue(const ArrayQueue* q);
-extern arrayQueueIntResult fullArrayQueue(const ArrayQueue* q);
-extern arrayQueueIntResult sizeArrayQueue(const ArrayQueue* q);
-extern arrayQueueIntResult capacityArrayQueue(const ArrayQueue* q);
-
-extern ERROR enqueueArrayQueue(ArrayQueue* q, queueElement item);
-extern queueElementResult dequeueArrayQueue(ArrayQueue* q);
-extern queueElementResult peekArrayQueue(const ArrayQueue* q);
-extern ERROR initArrayQueue(ArrayQueue* q);
-extern ERROR printArrayQueue(const ArrayQueue* q);
+extern STATUS enqueueArrayQueue(ArrayQueue* queue, queueElement item);
+extern STATUS dequeueArrayQueue(ArrayQueue* queue, queueElement* outItem);
+extern STATUS peekArrayQueue(const ArrayQueue* queue, queueElement* outItem);
+extern STATUS clearArrayQueue(ArrayQueue* queue);
+extern STATUS printArrayQueue(const ArrayQueue* queue);
 
 #endif

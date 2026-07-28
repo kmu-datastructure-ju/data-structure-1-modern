@@ -3,14 +3,12 @@
 
 typedef int stackElement;
 
-typedef enum errorType {
-    ERROR_NONE = 0,
-    ERROR_NULL_POINTER,
-    ERROR_INVALID_CAPACITY,
-    ERROR_MEMORY_ALLOCATION,
-    ERROR_EMPTY,
-    ERROR_FULL
-} ERROR;
+typedef enum statusType {
+    STATUS_SUCCESS = 0,
+    STATUS_NULL_POINTER,
+    STATUS_EMPTY,
+    STATUS_FULL
+} STATUS;
 
 typedef struct arrayStackType {
     stackElement* data;
@@ -18,33 +16,18 @@ typedef struct arrayStackType {
     int capacity;
 } ArrayStack;
 
-typedef struct arrayStackResultType {
-    ERROR error;
-    ArrayStack* value;
-} arrayStackResult;
+extern ArrayStack* createArrayStack(int capacity);
+extern STATUS destroyArrayStack(ArrayStack* stack);
 
-typedef struct arrayStackIntResultType {
-    ERROR error;
-    int value;
-} arrayStackIntResult;
+extern int emptyArrayStack(const ArrayStack* stack);
+extern int fullArrayStack(const ArrayStack* stack);
+extern int sizeArrayStack(const ArrayStack* stack);
+extern int capacityArrayStack(const ArrayStack* stack);
 
-typedef struct stackElementResultType {
-    ERROR error;
-    stackElement value;
-} stackElementResult;
-
-extern arrayStackResult createArrayStack(int capacity);
-extern ERROR destroyArrayStack(ArrayStack* s);
-
-extern arrayStackIntResult emptyArrayStack(const ArrayStack* s);
-extern arrayStackIntResult fullArrayStack(const ArrayStack* s);
-extern arrayStackIntResult sizeArrayStack(const ArrayStack* s);
-extern arrayStackIntResult capacityArrayStack(const ArrayStack* s);
-
-extern ERROR pushArrayStack(ArrayStack* s, stackElement item);
-extern stackElementResult popArrayStack(ArrayStack* s);
-extern stackElementResult peekArrayStack(const ArrayStack* s);
-extern ERROR initArrayStack(ArrayStack* s);
-extern ERROR printArrayStack(const ArrayStack* s);
+extern STATUS pushArrayStack(ArrayStack* stack, stackElement item);
+extern STATUS popArrayStack(ArrayStack* stack, stackElement* outItem);
+extern STATUS peekArrayStack(const ArrayStack* stack, stackElement* outItem);
+extern STATUS clearArrayStack(ArrayStack* stack);
+extern STATUS printArrayStack(const ArrayStack* stack);
 
 #endif

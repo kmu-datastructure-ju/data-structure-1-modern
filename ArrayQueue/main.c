@@ -1,153 +1,73 @@
+#include "ArrayQueue.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "ArrayQueue.h"
-
-static void printError(const char* operation, ERROR error) {
-    const char* message;
-
-    switch (error) {
-    case ERROR_NONE:
-        message = "no error";
-        break;
-    case ERROR_NULL_POINTER:
-        message = "null pointer";
-        break;
-    case ERROR_INVALID_CAPACITY:
-        message = "invalid capacity";
-        break;
-    case ERROR_MEMORY_ALLOCATION:
-        message = "memory allocation failed";
-        break;
-    case ERROR_EMPTY:
-        message = "queue is empty";
-        break;
-    case ERROR_FULL:
-        message = "queue is full";
-        break;
+static const char* statusString(STATUS status) {
+    switch (status) {
+    case STATUS_SUCCESS:
+        return "success";
+    case STATUS_NULL_POINTER:
+        return "null pointer";
+    case STATUS_EMPTY:
+        return "queue is empty";
+    case STATUS_FULL:
+        return "queue is full";
     default:
-        message = "unknown error";
-        break;
+        return "unknown status";
     }
-
-    fprintf(stderr, "%s failed: %s\n", operation, message);
 }
 
 int main(void) {
-    arrayQueueResult createResult;
-    arrayQueueIntResult intResult;
-    queueElementResult elementResult;
-    ArrayQueue* q;
-    ERROR error;
+    ArrayQueue* queue = createArrayQueue(3);
+    queueElement item;
+    STATUS status;
 
-    createResult = createArrayQueue(3);
-    if (createResult.error != ERROR_NONE) {
-        printError("createArrayQueue", createResult.error);
+    if (queue == NULL) {
+        fprintf(stderr, "Failed to create queue.\n");
         return EXIT_FAILURE;
     }
 
-    q = createResult.value;
-
-    error = enqueueArrayQueue(q, 10);
-    if (error != ERROR_NONE) {
-        printError("enqueueArrayQueue", error);
+    status = enqueueArrayQueue(queue, 10);
+    if (status != STATUS_SUCCESS) {
+        fprintf(stderr, "enqueue failed: %s\n", statusString(status));
     }
 
-    error = enqueueArrayQueue(q, 20);
-    if (error != ERROR_NONE) {
-        printError("enqueueArrayQueue", error);
+    enqueueArrayQueue(queue, 20);
+    enqueueArrayQueue(queue, 30);
+    printArrayQueue(queue);
+
+    status = enqueueArrayQueue(queue, 40);
+    printf("Fourth enqueue: %s\n", statusString(status));
+
+    status = peekArrayQueue(queue, &item);
+    if (status == STATUS_SUCCESS) {
+        printf("Front item: %d\n", item);
     }
 
-    error = enqueueArrayQueue(q, 30);
-    if (error != ERROR_NONE) {
-        printError("enqueueArrayQueue", error);
-    }
+    dequeueArrayQueue(queue, &item);
+    printf("Dequeued: %d\n", item);
 
-    error = printArrayQueue(q);
-    if (error != ERROR_NONE) {
-        printError("printArrayQueue", error);
-    }
+    enqueueArrayQueue(queue, 40);
+    printArrayQueue(queue);
 
-    intResult = fullArrayQueue(q);
-    if (intResult.error == ERROR_NONE) {
-        printf("Is full: %s\n", intResult.value ? "yes" : "no");
-    }
-    else {
-        printError("fullArrayQueue", intResult.error);
-    }
+    printf("Size: %d\n", sizeArrayQueue(queue));
+    printf("Capacity: %d\n", capacityArrayQueue(queue));
+    printf("Is empty: %d\n", emptyArrayQueue(queue));
+    printf("Is full: %d\n", fullArrayQueue(queue));
 
-    error = enqueueArrayQueue(q, 40);
-    if (error != ERROR_NONE) {
-        printError("enqueueArrayQueue(40)", error);
-    }
+    clearArrayQueue(queue);
+    printArrayQueue(queue);
 
-    elementResult = peekArrayQueue(q);
-    if (elementResult.error == ERROR_NONE) {
-        printf("Front item: %d\n", elementResult.value);
-    }
-    else {
-        printError("peekArrayQueue", elementResult.error);
-    }
+    status = dequeueArrayQueue(queue, &item);
+    printf("Dequeue after clear: %s\n", statusString(status));
 
-    elementResult = dequeueArrayQueue(q);
-    if (elementResult.error == ERROR_NONE) {
-        printf("Dequeued item: %d\n", elementResult.value);
-    }
-    else {
-        printError("dequeueArrayQueue", elementResult.error);
-    }
-
-    error = enqueueArrayQueue(q, 40);
-    if (error != ERROR_NONE) {
-        printError("enqueueArrayQueue(40)", error);
-    }
-
-    printf("After wrap-around enqueue:\n");
-    error = printArrayQueue(q);
-    if (error != ERROR_NONE) {
-        printError("printArrayQueue", error);
-    }
-
-    intResult = sizeArrayQueue(q);
-    if (intResult.error == ERROR_NONE) {
-        printf("Current size: %d\n", intResult.value);
-    }
-    else {
-        printError("sizeArrayQueue", intResult.error);
-    }
-
-    intResult = capacityArrayQueue(q);
-    if (intResult.error == ERROR_NONE) {
-        printf("Capacity: %d\n", intResult.value);
-    }
-    else {
-        printError("capacityArrayQueue", intResult.error);
-    }
-
-    error = initArrayQueue(q);
-    if (error != ERROR_NONE) {
-        printError("initArrayQueue", error);
-    }
-
-    intResult = emptyArrayQueue(q);
-    if (intResult.error == ERROR_NONE) {
-        printf("Is empty after initialization: %s\n",
-            intResult.value ? "yes" : "no");
-    }
-    else {
-        printError("emptyArrayQueue", intResult.error);
-    }
-
-    elementResult = dequeueArrayQueue(q);
-    if (elementResult.error != ERROR_NONE) {
-        printError("dequeueArrayQueue on empty queue", elementResult.error);
-    }
-
-    error = destroyArrayQueue(q);
-    if (error != ERROR_NONE) {
-        printError("destroyArrayQueue", error);
+    status = destroyArrayQueue(queue);
+    if (status != STATUS_SUCCESS) {
+        fprintf(stderr, "destroy failed: %s\n", statusString(status));
         return EXIT_FAILURE;
     }
 
+    queue = NULL;
     return EXIT_SUCCESS;
 }

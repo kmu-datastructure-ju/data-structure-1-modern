@@ -27,7 +27,10 @@ static PointType* nodeAt(LinkedList* list, int position) {
     return current;
 }
 
-static const PointType* constNodeAt(const LinkedList* list, int position) {
+static const PointType* constNodeAt(
+    const LinkedList* list,
+    int position
+) {
     const PointType* current = list->head;
 
     for (int i = 0; i < position; i++) {
@@ -37,42 +40,50 @@ static const PointType* constNodeAt(const LinkedList* list, int position) {
     return current;
 }
 
-linkedListResult createLinkedList(void) {
-    linkedListResult result = { ERROR_NONE, NULL };
+static void copyItem(const PointType* source, PointType* destination) {
+    destination->x = source->x;
+    destination->y = source->y;
+    destination->next = NULL;
+}
+
+LinkedList* createLinkedList(void) {
     LinkedList* list = malloc(sizeof(*list));
 
     if (list == NULL) {
-        result.error = ERROR_MEMORY_ALLOCATION;
-        return result;
+        return NULL;
     }
 
     list->head = NULL;
     list->size = 0;
-    result.value = list;
 
-    return result;
+    return list;
 }
 
-ERROR destroyLinkedList(LinkedList* list) {
+STATUS destroyLinkedList(LinkedList* list) {
+    STATUS status;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    ERROR error = initLinkedList(list);
-    if (error != ERROR_NONE) {
-        return error;
+    status = clearLinkedList(list);
+    if (status != STATUS_SUCCESS) {
+        return status;
     }
 
     free(list);
-    return ERROR_NONE;
+
+    return STATUS_SUCCESS;
 }
 
-ERROR initLinkedList(LinkedList* list) {
+STATUS clearLinkedList(LinkedList* list) {
+    PointType* current;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    PointType* current = list->head;
+    current = list->head;
 
     while (current != NULL) {
         PointType* next = current->next;
@@ -83,78 +94,82 @@ ERROR initLinkedList(LinkedList* list) {
     list->head = NULL;
     list->size = 0;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-linkedListIntResult isEmptyLinkedList(const LinkedList* list) {
-    linkedListIntResult result = { ERROR_NONE, 0 };
-
+int isEmptyLinkedList(const LinkedList* list) {
     if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+        return -1;
     }
 
-    result.value = (list->size == 0);
-    return result;
+    return list->size == 0;
 }
 
-linkedListIntResult sizeLinkedList(const LinkedList* list) {
-    linkedListIntResult result = { ERROR_NONE, 0 };
-
+int sizeLinkedList(const LinkedList* list) {
     if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+        return -1;
     }
 
-    result.value = list->size;
-    return result;
+    return list->size;
 }
 
-ERROR insertFirstLinkedList(LinkedList* list, PointType item) {
+STATUS insertFirstLinkedList(LinkedList* list, PointType item) {
+    PointType* node;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    PointType* node = createNode(item);
+    node = createNode(item);
     if (node == NULL) {
-        return ERROR_MEMORY_ALLOCATION;
+        return STATUS_MEMORY_ALLOCATION_FAILED;
     }
 
     node->next = list->head;
     list->head = node;
     list->size++;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-ERROR insertLastLinkedList(LinkedList* list, PointType item) {
+STATUS insertLastLinkedList(LinkedList* list, PointType item) {
+    PointType* node;
+    PointType* last;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    if (list->size == 0) {
+    if (isEmptyLinkedList(list)) {
         return insertFirstLinkedList(list, item);
     }
 
-    PointType* node = createNode(item);
+    node = createNode(item);
     if (node == NULL) {
-        return ERROR_MEMORY_ALLOCATION;
+        return STATUS_MEMORY_ALLOCATION_FAILED;
     }
 
-    PointType* last = nodeAt(list, list->size - 1);
+    last = nodeAt(list, list->size - 1);
     last->next = node;
     list->size++;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-ERROR insertAtLinkedList(LinkedList* list, int position, PointType item) {
+STATUS insertAtLinkedList(
+    LinkedList* list,
+    int position,
+    PointType item
+) {
+    PointType* node;
+    PointType* previous;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
     if (position < 0 || position > list->size) {
-        return ERROR_OUT_OF_RANGE;
+        return STATUS_OUT_OF_RANGE;
     }
 
     if (position == 0) {
@@ -165,200 +180,211 @@ ERROR insertAtLinkedList(LinkedList* list, int position, PointType item) {
         return insertLastLinkedList(list, item);
     }
 
-    PointType* node = createNode(item);
+    node = createNode(item);
     if (node == NULL) {
-        return ERROR_MEMORY_ALLOCATION;
+        return STATUS_MEMORY_ALLOCATION_FAILED;
     }
 
-    PointType* previous = nodeAt(list, position - 1);
+    previous = nodeAt(list, position - 1);
     node->next = previous->next;
     previous->next = node;
     list->size++;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-ERROR insertItemLinkedList(
+STATUS insertItemLinkedList(
     LinkedList* list,
     PointType* previous,
     PointType item
 ) {
+    PointType* current;
+    PointType* node;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
     if (previous == NULL) {
         return insertFirstLinkedList(list, item);
     }
 
-    PointType* current = list->head;
+    current = list->head;
     while (current != NULL && current != previous) {
         current = current->next;
     }
 
     if (current == NULL) {
-        return ERROR_NODE_NOT_FOUND;
+        return STATUS_NODE_NOT_FOUND;
     }
 
-    PointType* node = createNode(item);
+    node = createNode(item);
     if (node == NULL) {
-        return ERROR_MEMORY_ALLOCATION;
+        return STATUS_MEMORY_ALLOCATION_FAILED;
     }
 
     node->next = previous->next;
     previous->next = node;
     list->size++;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult deleteFirstLinkedList(LinkedList* list) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL} };
+STATUS deleteFirstLinkedList(
+    LinkedList* list,
+    PointType* outItem
+) {
+    PointType* target;
 
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (list->size == 0) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (isEmptyLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
-    PointType* target = list->head;
+    target = list->head;
     list->head = target->next;
-
-    result.value.x = target->x;
-    result.value.y = target->y;
-    result.value.next = NULL;
-
-    free(target);
     list->size--;
 
-    return result;
+    copyItem(target, outItem);
+    free(target);
+
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult deleteLastLinkedList(LinkedList* list) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL} };
+STATUS deleteLastLinkedList(
+    LinkedList* list,
+    PointType* outItem
+) {
+    PointType* previous;
+    PointType* target;
 
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (list->size == 0) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (isEmptyLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
     if (list->size == 1) {
-        return deleteFirstLinkedList(list);
+        return deleteFirstLinkedList(list, outItem);
     }
 
-    PointType* previous = nodeAt(list, list->size - 2);
-    PointType* target = previous->next;
+    previous = nodeAt(list, list->size - 2);
+    target = previous->next;
     previous->next = NULL;
-
-    result.value.x = target->x;
-    result.value.y = target->y;
-    result.value.next = NULL;
-
-    free(target);
     list->size--;
 
-    return result;
+    copyItem(target, outItem);
+    free(target);
+
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult deleteAtLinkedList(LinkedList* list, int position) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL} };
+STATUS deleteAtLinkedList(
+    LinkedList* list,
+    int position,
+    PointType* outItem
+) {
+    PointType* previous;
+    PointType* target;
 
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (list->size == 0) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (isEmptyLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
     if (position < 0 || position >= list->size) {
-        result.error = ERROR_OUT_OF_RANGE;
-        return result;
+        return STATUS_OUT_OF_RANGE;
     }
 
     if (position == 0) {
-        return deleteFirstLinkedList(list);
+        return deleteFirstLinkedList(list, outItem);
     }
 
     if (position == list->size - 1) {
-        return deleteLastLinkedList(list);
+        return deleteLastLinkedList(list, outItem);
     }
 
-    PointType* previous = nodeAt(list, position - 1);
-    PointType* target = previous->next;
+    previous = nodeAt(list, position - 1);
+    target = previous->next;
     previous->next = target->next;
-
-    result.value.x = target->x;
-    result.value.y = target->y;
-    result.value.next = NULL;
-
-    free(target);
     list->size--;
 
-    return result;
+    copyItem(target, outItem);
+    free(target);
+
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult getItemLinkedList(const LinkedList* list, int position) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL} };
+STATUS getItemLinkedList(
+    const LinkedList* list,
+    int position,
+    PointType* outItem
+) {
+    const PointType* node;
 
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
+    }
+
+    if (isEmptyLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
     if (position < 0 || position >= list->size) {
-        result.error = ERROR_OUT_OF_RANGE;
-        return result;
+        return STATUS_OUT_OF_RANGE;
     }
 
-    const PointType* node = constNodeAt(list, position);
-    result.value.x = node->x;
-    result.value.y = node->y;
-    result.value.next = NULL;
+    node = constNodeAt(list, position);
+    copyItem(node, outItem);
 
-    return result;
+    return STATUS_SUCCESS;
 }
 
-ERROR replaceItemLinkedList(
+STATUS replaceItemLinkedList(
     LinkedList* list,
     int position,
     PointType item
 ) {
+    PointType* node;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
+    }
+
+    if (isEmptyLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
     if (position < 0 || position >= list->size) {
-        return ERROR_OUT_OF_RANGE;
+        return STATUS_OUT_OF_RANGE;
     }
 
-    PointType* node = nodeAt(list, position);
+    node = nodeAt(list, position);
     node->x = item.x;
     node->y = item.y;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-ERROR printLinkedList(const LinkedList* list) {
+STATUS printLinkedList(const LinkedList* list) {
+    const PointType* current;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
     printf("LinkedList:\n");
     printf("Size: %d\n", list->size);
 
-    const PointType* current = list->head;
+    current = list->head;
     for (int i = 0; i < list->size; i++) {
         printf(
             "[%d] x: %d, y: %d, next: %p\n",
@@ -370,5 +396,5 @@ ERROR printLinkedList(const LinkedList* list) {
         current = current->next;
     }
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }

@@ -1,60 +1,61 @@
+#include "Calculator.h"
+#include "ArrayStack.h"
+
 #include <ctype.h>
 #include <limits.h>
 #include <stddef.h>
 #include <string.h>
 
-#include "Calculator.h"
-#include "ArrayStack.h"
-
 static int precedence(char op);
 static int isOperator(char token);
-static CALCULATOR_ERROR mapStackCreationError(ERROR error);
-static CALCULATOR_ERROR appendPostfixCharacter(
+static CALCULATOR_STATUS appendPostfixCharacter(
     char* postfix,
     size_t postfixCapacity,
     size_t* index,
     char token
 );
-static calculatorIntResult calculateBinary(int left, int right, char op);
+static CALCULATOR_STATUS calculateBinary(
+    int left,
+    int right,
+    char op,
+    int* outValue
+);
 
-CALCULATOR_ERROR infixToPostfix(
+CALCULATOR_STATUS infixToPostfix(
     const char* infix,
     char* postfix,
     size_t postfixCapacity
 ) {
-    arrayStackResult stackResult;
     ArrayStack* operatorStack = NULL;
-    CALCULATOR_ERROR error = CALCULATOR_ERROR_NONE;
+    CALCULATOR_STATUS status = CALCULATOR_STATUS_SUCCESS;
     size_t infixLength;
     size_t postfixIndex = 0;
     int expectOperand = 1;
     int sawToken = 0;
 
     if (infix == NULL || postfix == NULL) {
-        return CALCULATOR_ERROR_NULL_POINTER;
+        return CALCULATOR_STATUS_NULL_POINTER;
     }
 
     if (postfixCapacity == 0) {
-        return CALCULATOR_ERROR_OUTPUT_TOO_SMALL;
+        return CALCULATOR_STATUS_OUTPUT_TOO_SMALL;
     }
 
     postfix[0] = '\0';
     infixLength = strlen(infix);
 
     if (infixLength == 0) {
-        return CALCULATOR_ERROR_EMPTY_EXPRESSION;
+        return CALCULATOR_STATUS_EMPTY_EXPRESSION;
     }
 
     if (infixLength > (size_t)INT_MAX) {
-        return CALCULATOR_ERROR_EXPRESSION_TOO_LONG;
+        return CALCULATOR_STATUS_EXPRESSION_TOO_LONG;
     }
 
-    stackResult = createArrayStack((int)infixLength);
-    if (stackResult.error != ERROR_NONE) {
-        return mapStackCreationError(stackResult.error);
+    operatorStack = createArrayStack((int)infixLength);
+    if (operatorStack == NULL) {
+        return CALCULATOR_STATUS_MEMORY_ALLOCATION_FAILED;
     }
-
-    operatorStack = stackResult.value;
 
     for (size_t i = 0; i < infixLength; i++) {
         unsigned char currentByte = (unsigned char)infix[i];
@@ -68,17 +69,17 @@ CALCULATOR_ERROR infixToPostfix(
 
         if (current >= '0' && current <= '9') {
             if (!expectOperand) {
-                error = CALCULATOR_ERROR_INVALID_EXPRESSION;
+                status = CALCULATOR_STATUS_INVALID_EXPRESSION;
                 goto cleanup;
             }
 
-            error = appendPostfixCharacter(
+            status = appendPostfixCharacter(
                 postfix,
                 postfixCapacity,
                 &postfixIndex,
                 current
             );
-            if (error != CALCULATOR_ERROR_NONE) {
+            if (status != CALCULATOR_STATUS_SUCCESS) {
                 goto cleanup;
             }
 
@@ -86,13 +87,13 @@ CALCULATOR_ERROR infixToPostfix(
         }
         else if (current == '(') {
             if (!expectOperand) {
-                error = CALCULATOR_ERROR_INVALID_EXPRESSION;
+                status = CALCULATOR_STATUS_INVALID_EXPRESSION;
                 goto cleanup;
             }
 
             if (pushArrayStack(operatorStack, (stackElement)current)
-                != ERROR_NONE) {
-                error = CALCULATOR_ERROR_STACK;
+                != STATUS_SUCCESS) {
+                status = CALCULATOR_STATUS_STACK_OPERATION_FAILED;
                 goto cleanup;
             }
         }
@@ -100,39 +101,37 @@ CALCULATOR_ERROR infixToPostfix(
             int foundOpeningParenthesis = 0;
 
             if (expectOperand) {
-                error = CALCULATOR_ERROR_INVALID_EXPRESSION;
+                status = CALCULATOR_STATUS_INVALID_EXPRESSION;
                 goto cleanup;
             }
 
-            while (1) {
-                stackElementResult popResult = popArrayStack(operatorStack);
+            while (!emptyArrayStack(operatorStack)) {
+                stackElement previousOperator;
 
-                if (popResult.error == ERROR_EMPTY) {
-                    break;
-                }
-                if (popResult.error != ERROR_NONE) {
-                    error = CALCULATOR_ERROR_STACK;
+                if (popArrayStack(operatorStack, &previousOperator)
+                    != STATUS_SUCCESS) {
+                    status = CALCULATOR_STATUS_STACK_OPERATION_FAILED;
                     goto cleanup;
                 }
 
-                if ((char)popResult.value == '(') {
+                if ((char)previousOperator == '(') {
                     foundOpeningParenthesis = 1;
                     break;
                 }
 
-                error = appendPostfixCharacter(
+                status = appendPostfixCharacter(
                     postfix,
                     postfixCapacity,
                     &postfixIndex,
-                    (char)popResult.value
+                    (char)previousOperator
                 );
-                if (error != CALCULATOR_ERROR_NONE) {
+                if (status != CALCULATOR_STATUS_SUCCESS) {
                     goto cleanup;
                 }
             }
 
             if (!foundOpeningParenthesis) {
-                error = CALCULATOR_ERROR_MISMATCHED_PARENTHESES;
+                status = CALCULATOR_STATUS_MISMATCHED_PARENTHESES;
                 goto cleanup;
             }
 
@@ -140,147 +139,125 @@ CALCULATOR_ERROR infixToPostfix(
         }
         else if (isOperator(current)) {
             if (expectOperand) {
-                error = CALCULATOR_ERROR_INVALID_EXPRESSION;
+                status = CALCULATOR_STATUS_INVALID_EXPRESSION;
                 goto cleanup;
             }
 
-            while (1) {
-                stackElementResult peekResult = peekArrayStack(operatorStack);
+            while (!emptyArrayStack(operatorStack)) {
+                stackElement previousOperator;
 
-                if (peekResult.error == ERROR_EMPTY) {
-                    break;
-                }
-                if (peekResult.error != ERROR_NONE) {
-                    error = CALCULATOR_ERROR_STACK;
+                if (peekArrayStack(operatorStack, &previousOperator)
+                    != STATUS_SUCCESS) {
+                    status = CALCULATOR_STATUS_STACK_OPERATION_FAILED;
                     goto cleanup;
                 }
 
-                if ((char)peekResult.value == '(' ||
-                    precedence((char)peekResult.value) < precedence(current)) {
+                if ((char)previousOperator == '(' ||
+                    precedence((char)previousOperator) < precedence(current)) {
                     break;
                 }
 
-                {
-                    stackElementResult popResult = popArrayStack(operatorStack);
+                if (popArrayStack(operatorStack, &previousOperator)
+                    != STATUS_SUCCESS) {
+                    status = CALCULATOR_STATUS_STACK_OPERATION_FAILED;
+                    goto cleanup;
+                }
 
-                    if (popResult.error != ERROR_NONE) {
-                        error = CALCULATOR_ERROR_STACK;
-                        goto cleanup;
-                    }
-
-                    error = appendPostfixCharacter(
-                        postfix,
-                        postfixCapacity,
-                        &postfixIndex,
-                        (char)popResult.value
-                    );
-                    if (error != CALCULATOR_ERROR_NONE) {
-                        goto cleanup;
-                    }
+                status = appendPostfixCharacter(
+                    postfix,
+                    postfixCapacity,
+                    &postfixIndex,
+                    (char)previousOperator
+                );
+                if (status != CALCULATOR_STATUS_SUCCESS) {
+                    goto cleanup;
                 }
             }
 
             if (pushArrayStack(operatorStack, (stackElement)current)
-                != ERROR_NONE) {
-                error = CALCULATOR_ERROR_STACK;
+                != STATUS_SUCCESS) {
+                status = CALCULATOR_STATUS_STACK_OPERATION_FAILED;
                 goto cleanup;
             }
 
             expectOperand = 1;
         }
         else {
-            error = CALCULATOR_ERROR_INVALID_CHARACTER;
+            status = CALCULATOR_STATUS_INVALID_CHARACTER;
             goto cleanup;
         }
     }
 
     if (!sawToken) {
-        error = CALCULATOR_ERROR_EMPTY_EXPRESSION;
+        status = CALCULATOR_STATUS_EMPTY_EXPRESSION;
         goto cleanup;
     }
 
     if (expectOperand) {
-        error = CALCULATOR_ERROR_INVALID_EXPRESSION;
+        status = CALCULATOR_STATUS_INVALID_EXPRESSION;
         goto cleanup;
     }
 
-    while (1) {
-        stackElementResult popResult = popArrayStack(operatorStack);
-        char op;
+    while (!emptyArrayStack(operatorStack)) {
+        stackElement op;
 
-        if (popResult.error == ERROR_EMPTY) {
-            break;
-        }
-        if (popResult.error != ERROR_NONE) {
-            error = CALCULATOR_ERROR_STACK;
+        if (popArrayStack(operatorStack, &op) != STATUS_SUCCESS) {
+            status = CALCULATOR_STATUS_STACK_OPERATION_FAILED;
             goto cleanup;
         }
 
-        op = (char)popResult.value;
-        if (op == '(' || op == ')') {
-            error = CALCULATOR_ERROR_MISMATCHED_PARENTHESES;
+        if ((char)op == '(' || (char)op == ')') {
+            status = CALCULATOR_STATUS_MISMATCHED_PARENTHESES;
             goto cleanup;
         }
 
-        error = appendPostfixCharacter(
+        status = appendPostfixCharacter(
             postfix,
             postfixCapacity,
             &postfixIndex,
-            op
+            (char)op
         );
-        if (error != CALCULATOR_ERROR_NONE) {
+        if (status != CALCULATOR_STATUS_SUCCESS) {
             goto cleanup;
         }
     }
 
-    postfix[postfixIndex] = '\0';
-
 cleanup:
-    if (operatorStack != NULL) {
-        ERROR destroyError = destroyArrayStack(operatorStack);
-
-        if (error == CALCULATOR_ERROR_NONE && destroyError != ERROR_NONE) {
-            error = CALCULATOR_ERROR_STACK;
-        }
+    if (destroyArrayStack(operatorStack) != STATUS_SUCCESS &&
+        status == CALCULATOR_STATUS_SUCCESS) {
+        status = CALCULATOR_STATUS_STACK_OPERATION_FAILED;
     }
 
-    if (error != CALCULATOR_ERROR_NONE) {
+    if (status != CALCULATOR_STATUS_SUCCESS) {
         postfix[0] = '\0';
     }
 
-    return error;
+    return status;
 }
 
-calculatorIntResult evalPostfix(const char* postfix) {
-    calculatorIntResult result = { CALCULATOR_ERROR_NONE, 0 };
-    arrayStackResult stackResult;
+CALCULATOR_STATUS evalPostfix(const char* postfix, int* outValue) {
     ArrayStack* valueStack = NULL;
+    CALCULATOR_STATUS status = CALCULATOR_STATUS_SUCCESS;
     size_t postfixLength;
     int sawToken = 0;
 
-    if (postfix == NULL) {
-        result.error = CALCULATOR_ERROR_NULL_POINTER;
-        return result;
+    if (postfix == NULL || outValue == NULL) {
+        return CALCULATOR_STATUS_NULL_POINTER;
     }
 
     postfixLength = strlen(postfix);
     if (postfixLength == 0) {
-        result.error = CALCULATOR_ERROR_EMPTY_EXPRESSION;
-        return result;
+        return CALCULATOR_STATUS_EMPTY_EXPRESSION;
     }
 
     if (postfixLength > (size_t)INT_MAX) {
-        result.error = CALCULATOR_ERROR_EXPRESSION_TOO_LONG;
-        return result;
+        return CALCULATOR_STATUS_EXPRESSION_TOO_LONG;
     }
 
-    stackResult = createArrayStack((int)postfixLength);
-    if (stackResult.error != ERROR_NONE) {
-        result.error = mapStackCreationError(stackResult.error);
-        return result;
+    valueStack = createArrayStack((int)postfixLength);
+    if (valueStack == NULL) {
+        return CALCULATOR_STATUS_MEMORY_ALLOCATION_FAILED;
     }
-
-    valueStack = stackResult.value;
 
     for (size_t i = 0; i < postfixLength; i++) {
         unsigned char currentByte = (unsigned char)postfix[i];
@@ -293,128 +270,93 @@ calculatorIntResult evalPostfix(const char* postfix) {
         sawToken = 1;
 
         if (current >= '0' && current <= '9') {
-            if (pushArrayStack(valueStack, current - '0') != ERROR_NONE) {
-                result.error = CALCULATOR_ERROR_STACK;
+            if (pushArrayStack(valueStack, current - '0') != STATUS_SUCCESS) {
+                status = CALCULATOR_STATUS_STACK_OPERATION_FAILED;
                 goto cleanup;
             }
         }
         else if (isOperator(current)) {
-            stackElementResult rightResult = popArrayStack(valueStack);
-            stackElementResult leftResult;
-            calculatorIntResult operationResult;
+            stackElement right;
+            stackElement left;
+            int operationValue;
 
-            if (rightResult.error == ERROR_EMPTY) {
-                result.error = CALCULATOR_ERROR_INVALID_EXPRESSION;
-                goto cleanup;
-            }
-            if (rightResult.error != ERROR_NONE) {
-                result.error = CALCULATOR_ERROR_STACK;
+            if (popArrayStack(valueStack, &right) == STATUS_EMPTY) {
+                status = CALCULATOR_STATUS_INVALID_EXPRESSION;
                 goto cleanup;
             }
 
-            leftResult = popArrayStack(valueStack);
-            if (leftResult.error == ERROR_EMPTY) {
-                result.error = CALCULATOR_ERROR_INVALID_EXPRESSION;
-                goto cleanup;
-            }
-            if (leftResult.error != ERROR_NONE) {
-                result.error = CALCULATOR_ERROR_STACK;
+            if (popArrayStack(valueStack, &left) != STATUS_SUCCESS) {
+                status = CALCULATOR_STATUS_INVALID_EXPRESSION;
                 goto cleanup;
             }
 
-            operationResult = calculateBinary(
-                leftResult.value,
-                rightResult.value,
-                current
-            );
-            if (operationResult.error != CALCULATOR_ERROR_NONE) {
-                result.error = operationResult.error;
+            status = calculateBinary(left, right, current, &operationValue);
+            if (status != CALCULATOR_STATUS_SUCCESS) {
                 goto cleanup;
             }
 
-            if (pushArrayStack(valueStack, operationResult.value)
-                != ERROR_NONE) {
-                result.error = CALCULATOR_ERROR_STACK;
+            if (pushArrayStack(valueStack, operationValue) != STATUS_SUCCESS) {
+                status = CALCULATOR_STATUS_STACK_OPERATION_FAILED;
                 goto cleanup;
             }
         }
         else {
-            result.error = CALCULATOR_ERROR_INVALID_CHARACTER;
+            status = CALCULATOR_STATUS_INVALID_CHARACTER;
             goto cleanup;
         }
     }
 
     if (!sawToken) {
-        result.error = CALCULATOR_ERROR_EMPTY_EXPRESSION;
+        status = CALCULATOR_STATUS_EMPTY_EXPRESSION;
         goto cleanup;
     }
 
-    {
-        arrayStackIntResult sizeResult = sizeArrayStack(valueStack);
-
-        if (sizeResult.error != ERROR_NONE) {
-            result.error = CALCULATOR_ERROR_STACK;
-            goto cleanup;
-        }
-
-        if (sizeResult.value != 1) {
-            result.error = CALCULATOR_ERROR_INVALID_EXPRESSION;
-            goto cleanup;
-        }
+    if (sizeArrayStack(valueStack) != 1) {
+        status = CALCULATOR_STATUS_INVALID_EXPRESSION;
+        goto cleanup;
     }
 
-    {
-        stackElementResult finalResult = popArrayStack(valueStack);
-
-        if (finalResult.error != ERROR_NONE) {
-            result.error = CALCULATOR_ERROR_STACK;
-            goto cleanup;
-        }
-
-        result.value = finalResult.value;
+    if (popArrayStack(valueStack, outValue) != STATUS_SUCCESS) {
+        status = CALCULATOR_STATUS_STACK_OPERATION_FAILED;
     }
 
 cleanup:
-    if (valueStack != NULL) {
-        ERROR destroyError = destroyArrayStack(valueStack);
-
-        if (result.error == CALCULATOR_ERROR_NONE &&
-            destroyError != ERROR_NONE) {
-            result.error = CALCULATOR_ERROR_STACK;
-        }
+    if (destroyArrayStack(valueStack) != STATUS_SUCCESS &&
+        status == CALCULATOR_STATUS_SUCCESS) {
+        status = CALCULATOR_STATUS_STACK_OPERATION_FAILED;
     }
 
-    return result;
+    return status;
 }
 
-const char* calculatorErrorString(CALCULATOR_ERROR error) {
-    switch (error) {
-    case CALCULATOR_ERROR_NONE:
-        return "no error";
-    case CALCULATOR_ERROR_NULL_POINTER:
+const char* calculatorStatusString(CALCULATOR_STATUS status) {
+    switch (status) {
+    case CALCULATOR_STATUS_SUCCESS:
+        return "success";
+    case CALCULATOR_STATUS_NULL_POINTER:
         return "null pointer";
-    case CALCULATOR_ERROR_EMPTY_EXPRESSION:
+    case CALCULATOR_STATUS_EMPTY_EXPRESSION:
         return "empty expression";
-    case CALCULATOR_ERROR_INVALID_CHARACTER:
+    case CALCULATOR_STATUS_INVALID_CHARACTER:
         return "invalid character";
-    case CALCULATOR_ERROR_INVALID_EXPRESSION:
+    case CALCULATOR_STATUS_INVALID_EXPRESSION:
         return "invalid expression";
-    case CALCULATOR_ERROR_MISMATCHED_PARENTHESES:
+    case CALCULATOR_STATUS_MISMATCHED_PARENTHESES:
         return "mismatched parentheses";
-    case CALCULATOR_ERROR_OUTPUT_TOO_SMALL:
+    case CALCULATOR_STATUS_OUTPUT_TOO_SMALL:
         return "postfix output buffer is too small";
-    case CALCULATOR_ERROR_EXPRESSION_TOO_LONG:
+    case CALCULATOR_STATUS_EXPRESSION_TOO_LONG:
         return "expression is too long";
-    case CALCULATOR_ERROR_MEMORY_ALLOCATION:
+    case CALCULATOR_STATUS_MEMORY_ALLOCATION_FAILED:
         return "memory allocation failed";
-    case CALCULATOR_ERROR_STACK:
+    case CALCULATOR_STATUS_STACK_OPERATION_FAILED:
         return "array stack operation failed";
-    case CALCULATOR_ERROR_DIVISION_BY_ZERO:
+    case CALCULATOR_STATUS_DIVISION_BY_ZERO:
         return "division by zero";
-    case CALCULATOR_ERROR_ARITHMETIC_OVERFLOW:
+    case CALCULATOR_STATUS_ARITHMETIC_OVERFLOW:
         return "integer arithmetic overflow";
     default:
-        return "unknown calculator error";
+        return "unknown status";
     }
 }
 
@@ -435,85 +377,77 @@ static int isOperator(char token) {
     return token == '+' || token == '-' || token == '*' || token == '/';
 }
 
-static CALCULATOR_ERROR mapStackCreationError(ERROR error) {
-    if (error == ERROR_MEMORY_ALLOCATION) {
-        return CALCULATOR_ERROR_MEMORY_ALLOCATION;
-    }
-
-    return CALCULATOR_ERROR_STACK;
-}
-
-static CALCULATOR_ERROR appendPostfixCharacter(
+static CALCULATOR_STATUS appendPostfixCharacter(
     char* postfix,
     size_t postfixCapacity,
     size_t* index,
     char token
 ) {
     if (*index + 1 >= postfixCapacity) {
-        return CALCULATOR_ERROR_OUTPUT_TOO_SMALL;
+        return CALCULATOR_STATUS_OUTPUT_TOO_SMALL;
     }
 
     postfix[*index] = token;
     (*index)++;
     postfix[*index] = '\0';
 
-    return CALCULATOR_ERROR_NONE;
+    return CALCULATOR_STATUS_SUCCESS;
 }
 
-static calculatorIntResult calculateBinary(int left, int right, char op) {
-    calculatorIntResult result = { CALCULATOR_ERROR_NONE, 0 };
+static CALCULATOR_STATUS calculateBinary(
+    int left,
+    int right,
+    char op,
+    int* outValue
+) {
+    if (outValue == NULL) {
+        return CALCULATOR_STATUS_NULL_POINTER;
+    }
 
     switch (op) {
     case '+':
         if ((right > 0 && left > INT_MAX - right) ||
             (right < 0 && left < INT_MIN - right)) {
-            result.error = CALCULATOR_ERROR_ARITHMETIC_OVERFLOW;
-            return result;
+            return CALCULATOR_STATUS_ARITHMETIC_OVERFLOW;
         }
-        result.value = left + right;
-        return result;
+        *outValue = left + right;
+        return CALCULATOR_STATUS_SUCCESS;
 
     case '-':
         if ((right < 0 && left > INT_MAX + right) ||
             (right > 0 && left < INT_MIN + right)) {
-            result.error = CALCULATOR_ERROR_ARITHMETIC_OVERFLOW;
-            return result;
+            return CALCULATOR_STATUS_ARITHMETIC_OVERFLOW;
         }
-        result.value = left - right;
-        return result;
+        *outValue = left - right;
+        return CALCULATOR_STATUS_SUCCESS;
 
     case '*':
         if (left > 0) {
             if ((right > 0 && left > INT_MAX / right) ||
                 (right < 0 && right < INT_MIN / left)) {
-                result.error = CALCULATOR_ERROR_ARITHMETIC_OVERFLOW;
-                return result;
+                return CALCULATOR_STATUS_ARITHMETIC_OVERFLOW;
             }
         }
         else if (left < 0) {
             if ((right > 0 && left < INT_MIN / right) ||
                 (right < 0 && left < INT_MAX / right)) {
-                result.error = CALCULATOR_ERROR_ARITHMETIC_OVERFLOW;
-                return result;
+                return CALCULATOR_STATUS_ARITHMETIC_OVERFLOW;
             }
         }
-        result.value = left * right;
-        return result;
+        *outValue = left * right;
+        return CALCULATOR_STATUS_SUCCESS;
 
     case '/':
         if (right == 0) {
-            result.error = CALCULATOR_ERROR_DIVISION_BY_ZERO;
-            return result;
+            return CALCULATOR_STATUS_DIVISION_BY_ZERO;
         }
         if (left == INT_MIN && right == -1) {
-            result.error = CALCULATOR_ERROR_ARITHMETIC_OVERFLOW;
-            return result;
+            return CALCULATOR_STATUS_ARITHMETIC_OVERFLOW;
         }
-        result.value = left / right;
-        return result;
+        *outValue = left / right;
+        return CALCULATOR_STATUS_SUCCESS;
 
     default:
-        result.error = CALCULATOR_ERROR_INVALID_CHARACTER;
-        return result;
+        return CALCULATOR_STATUS_INVALID_CHARACTER;
     }
 }

@@ -1,5 +1,5 @@
-#ifndef C_LINKED_LIST_H
-#define C_LINKED_LIST_H
+#ifndef CIRCULAR_LINKED_LIST_H
+#define CIRCULAR_LINKED_LIST_H
 
 typedef struct pointType {
     int x;
@@ -12,58 +12,54 @@ typedef struct cLinkedListType {
     int size;
 } CLinkedList;
 
-typedef enum errorType {
-    ERROR_NONE = 0,
-    ERROR_NULL_POINTER,
-    ERROR_MEMORY_ALLOCATION,
-    ERROR_EMPTY,
-    ERROR_OUT_OF_RANGE
-} ERROR;
+typedef enum statusType {
+    STATUS_SUCCESS = 0,
+    STATUS_NULL_POINTER,
+    STATUS_MEMORY_ALLOCATION_FAILED,
+    STATUS_EMPTY,
+    STATUS_OUT_OF_RANGE
+} STATUS;
 
-typedef struct cLinkedListResultType {
-    ERROR error;
-    CLinkedList* value;
-} cLinkedListResult;
+extern CLinkedList* createCLinkedList(void);
+extern STATUS destroyCLinkedList(CLinkedList* list);
+extern STATUS clearCLinkedList(CLinkedList* list);
 
-typedef struct cLinkedListIntResultType {
-    ERROR error;
-    int value;
-} cLinkedListIntResult;
+extern int isEmptyCLinkedList(const CLinkedList* list);
+extern int sizeCLinkedList(const CLinkedList* list);
 
-typedef struct pointTypeResultType {
-    ERROR error;
-    PointType value;
-} pointTypeResult;
-
-extern cLinkedListResult createCLinkedList(void);
-extern ERROR destroyCLinkedList(CLinkedList* list);
-extern ERROR initCLinkedList(CLinkedList* list);
-
-extern cLinkedListIntResult isEmptyCLinkedList(const CLinkedList* list);
-extern cLinkedListIntResult sizeCLinkedList(const CLinkedList* list);
-
-extern ERROR insertFirstCLinkedList(CLinkedList* list, PointType item);
-extern ERROR insertLastCLinkedList(CLinkedList* list, PointType item);
-extern ERROR insertAtCLinkedList(
+extern STATUS insertFirstCLinkedList(CLinkedList* list, PointType item);
+extern STATUS insertLastCLinkedList(CLinkedList* list, PointType item);
+extern STATUS insertAtCLinkedList(
     CLinkedList* list,
     int position,
     PointType item
 );
 
-extern pointTypeResult deleteFirstCLinkedList(CLinkedList* list);
-extern pointTypeResult deleteLastCLinkedList(CLinkedList* list);
-extern pointTypeResult deleteAtCLinkedList(CLinkedList* list, int position);
+extern STATUS deleteFirstCLinkedList(
+    CLinkedList* list,
+    PointType* outItem
+);
+extern STATUS deleteLastCLinkedList(
+    CLinkedList* list,
+    PointType* outItem
+);
+extern STATUS deleteAtCLinkedList(
+    CLinkedList* list,
+    int position,
+    PointType* outItem
+);
 
-extern pointTypeResult getItemCLinkedList(
+extern STATUS getItemCLinkedList(
     const CLinkedList* list,
-    int position
+    int position,
+    PointType* outItem
 );
-extern ERROR replaceItemCLinkedList(
+extern STATUS replaceItemCLinkedList(
     CLinkedList* list,
     int position,
     PointType item
 );
 
-extern ERROR printCLinkedList(const CLinkedList* list);
+extern STATUS printCLinkedList(const CLinkedList* list);
 
 #endif

@@ -1,8 +1,6 @@
 #ifndef LINKED_LIST_H
 #define LINKED_LIST_H
 
-#include <stddef.h>
-
 typedef struct pointType {
     int x;
     int y;
@@ -14,60 +12,60 @@ typedef struct linkedListType {
     int size;
 } LinkedList;
 
-typedef enum errorType {
-    ERROR_NONE = 0,
-    ERROR_NULL_POINTER,
-    ERROR_MEMORY_ALLOCATION,
-    ERROR_EMPTY,
-    ERROR_OUT_OF_RANGE,
-    ERROR_NODE_NOT_FOUND
-} ERROR;
+typedef enum statusType {
+    STATUS_SUCCESS = 0,
+    STATUS_NULL_POINTER,
+    STATUS_MEMORY_ALLOCATION_FAILED,
+    STATUS_EMPTY,
+    STATUS_OUT_OF_RANGE,
+    STATUS_NODE_NOT_FOUND
+} STATUS;
 
-typedef struct linkedListResultType {
-    ERROR error;
-    LinkedList* value;
-} linkedListResult;
+extern LinkedList* createLinkedList(void);
+extern STATUS destroyLinkedList(LinkedList* list);
+extern STATUS clearLinkedList(LinkedList* list);
 
-typedef struct linkedListIntResultType {
-    ERROR error;
-    int value;
-} linkedListIntResult;
+extern int isEmptyLinkedList(const LinkedList* list);
+extern int sizeLinkedList(const LinkedList* list);
 
-typedef struct pointTypeResultType {
-    ERROR error;
-    PointType value;
-} pointTypeResult;
-
-extern linkedListResult createLinkedList(void);
-extern ERROR destroyLinkedList(LinkedList* list);
-extern ERROR initLinkedList(LinkedList* list);
-
-extern linkedListIntResult isEmptyLinkedList(const LinkedList* list);
-extern linkedListIntResult sizeLinkedList(const LinkedList* list);
-
-extern ERROR insertFirstLinkedList(LinkedList* list, PointType item);
-extern ERROR insertLastLinkedList(LinkedList* list, PointType item);
-extern ERROR insertAtLinkedList(LinkedList* list, int position, PointType item);
-extern ERROR insertItemLinkedList(
+extern STATUS insertFirstLinkedList(LinkedList* list, PointType item);
+extern STATUS insertLastLinkedList(LinkedList* list, PointType item);
+extern STATUS insertAtLinkedList(
+    LinkedList* list,
+    int position,
+    PointType item
+);
+extern STATUS insertItemLinkedList(
     LinkedList* list,
     PointType* previous,
     PointType item
 );
 
-extern pointTypeResult deleteFirstLinkedList(LinkedList* list);
-extern pointTypeResult deleteLastLinkedList(LinkedList* list);
-extern pointTypeResult deleteAtLinkedList(LinkedList* list, int position);
-
-extern pointTypeResult getItemLinkedList(
-    const LinkedList* list,
-    int position
+extern STATUS deleteFirstLinkedList(
+    LinkedList* list,
+    PointType* outItem
 );
-extern ERROR replaceItemLinkedList(
+extern STATUS deleteLastLinkedList(
+    LinkedList* list,
+    PointType* outItem
+);
+extern STATUS deleteAtLinkedList(
+    LinkedList* list,
+    int position,
+    PointType* outItem
+);
+
+extern STATUS getItemLinkedList(
+    const LinkedList* list,
+    int position,
+    PointType* outItem
+);
+extern STATUS replaceItemLinkedList(
     LinkedList* list,
     int position,
     PointType item
 );
 
-extern ERROR printLinkedList(const LinkedList* list);
+extern STATUS printLinkedList(const LinkedList* list);
 
 #endif

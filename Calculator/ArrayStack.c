@@ -1,174 +1,156 @@
+#include "ArrayStack.h"
+
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "ArrayStack.h"
-
-arrayStackResult createArrayStack(int capacity) {
-    arrayStackResult result = { ERROR_NONE, NULL };
-    ArrayStack* s;
+ArrayStack* createArrayStack(int capacity) {
+    ArrayStack* stack;
 
     if (capacity <= 0) {
-        result.error = ERROR_INVALID_CAPACITY;
-        return result;
+        return NULL;
     }
 
-    s = malloc(sizeof(*s));
-    if (s == NULL) {
-        result.error = ERROR_MEMORY_ALLOCATION;
-        return result;
+    if ((size_t)capacity > SIZE_MAX / sizeof(stackElement)) {
+        return NULL;
     }
 
-    s->data = malloc(sizeof(*s->data) * (size_t)capacity);
-    if (s->data == NULL) {
-        free(s);
-        result.error = ERROR_MEMORY_ALLOCATION;
-        return result;
+    stack = malloc(sizeof(*stack));
+    if (stack == NULL) {
+        return NULL;
     }
 
-    s->top = -1;
-    s->capacity = capacity;
+    stack->data = malloc(sizeof(*stack->data) * (size_t)capacity);
+    if (stack->data == NULL) {
+        free(stack);
+        return NULL;
+    }
 
-    result.value = s;
-    return result;
+    stack->top = -1;
+    stack->capacity = capacity;
+
+    return stack;
 }
 
-ERROR destroyArrayStack(ArrayStack* s) {
-    if (s == NULL) {
-        return ERROR_NULL_POINTER;
+STATUS destroyArrayStack(ArrayStack* stack) {
+    if (stack == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    free(s->data);
-    free(s);
+    free(stack->data);
+    stack->data = NULL;
+    free(stack);
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-arrayStackIntResult emptyArrayStack(const ArrayStack* s) {
-    arrayStackIntResult result = { ERROR_NONE, 0 };
-
-    if (s == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+int emptyArrayStack(const ArrayStack* stack) {
+    if (stack == NULL) {
+        return -1;
     }
 
-    result.value = (s->top == -1);
-    return result;
+    return stack->top == -1;
 }
 
-arrayStackIntResult fullArrayStack(const ArrayStack* s) {
-    arrayStackIntResult result = { ERROR_NONE, 0 };
-
-    if (s == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+int fullArrayStack(const ArrayStack* stack) {
+    if (stack == NULL) {
+        return -1;
     }
 
-    result.value = (s->top == s->capacity - 1);
-    return result;
+    return stack->top == stack->capacity - 1;
 }
 
-arrayStackIntResult sizeArrayStack(const ArrayStack* s) {
-    arrayStackIntResult result = { ERROR_NONE, 0 };
-
-    if (s == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+int sizeArrayStack(const ArrayStack* stack) {
+    if (stack == NULL) {
+        return -1;
     }
 
-    result.value = s->top + 1;
-    return result;
+    return stack->top + 1;
 }
 
-arrayStackIntResult capacityArrayStack(const ArrayStack* s) {
-    arrayStackIntResult result = { ERROR_NONE, 0 };
-
-    if (s == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+int capacityArrayStack(const ArrayStack* stack) {
+    if (stack == NULL) {
+        return -1;
     }
 
-    result.value = s->capacity;
-    return result;
+    return stack->capacity;
 }
 
-ERROR pushArrayStack(ArrayStack* s, stackElement item) {
-    if (s == NULL) {
-        return ERROR_NULL_POINTER;
+STATUS pushArrayStack(ArrayStack* stack, stackElement item) {
+    if (stack == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (s->top == s->capacity - 1) {
-        return ERROR_FULL;
+    if (fullArrayStack(stack)) {
+        return STATUS_FULL;
     }
 
-    s->top++;
-    s->data[s->top] = item;
+    stack->data[++stack->top] = item;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-stackElementResult popArrayStack(ArrayStack* s) {
-    stackElementResult result = { ERROR_NONE, 0 };
-
-    if (s == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+STATUS popArrayStack(ArrayStack* stack, stackElement* outItem) {
+    if (stack == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (s->top == -1) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (emptyArrayStack(stack)) {
+        return STATUS_EMPTY;
     }
 
-    result.value = s->data[s->top];
-    s->top--;
+    *outItem = stack->data[stack->top--];
 
-    return result;
+    return STATUS_SUCCESS;
 }
 
-stackElementResult peekArrayStack(const ArrayStack* s) {
-    stackElementResult result = { ERROR_NONE, 0 };
-
-    if (s == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+STATUS peekArrayStack(const ArrayStack* stack, stackElement* outItem) {
+    if (stack == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (s->top == -1) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (emptyArrayStack(stack)) {
+        return STATUS_EMPTY;
     }
 
-    result.value = s->data[s->top];
-    return result;
+    *outItem = stack->data[stack->top];
+
+    return STATUS_SUCCESS;
 }
 
-ERROR initArrayStack(ArrayStack* s) {
-    if (s == NULL) {
-        return ERROR_NULL_POINTER;
+STATUS clearArrayStack(ArrayStack* stack) {
+    if (stack == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    s->top = -1;
-    return ERROR_NONE;
+    stack->top = -1;
+
+    return STATUS_SUCCESS;
 }
 
-ERROR printArrayStack(const ArrayStack* s) {
-    if (s == NULL) {
-        return ERROR_NULL_POINTER;
+STATUS printArrayStack(const ArrayStack* stack) {
+    if (stack == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
     printf("Array Stack:\n");
-    printf("Size: %d, Capacity: %d, Top: %d\n",
-        s->top + 1, s->capacity, s->top);
+    printf(
+        "Size: %d, Capacity: %d, Top: %d\n",
+        stack->top + 1,
+        stack->capacity,
+        stack->top
+    );
     printf("Data: ");
 
-    for (int i = 0; i <= s->top; i++) {
-        printf("%d", s->data[i]);
+    for (int i = 0; i <= stack->top; i++) {
+        printf("%d", stack->data[i]);
 
-        if (i < s->top) {
+        if (i < stack->top) {
             printf(", ");
         }
     }
 
     printf("\n");
-    return ERROR_NONE;
+
+    return STATUS_SUCCESS;
 }

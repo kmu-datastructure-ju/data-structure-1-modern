@@ -1,132 +1,69 @@
+#include "ArrayStack.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "ArrayStack.h"
-
-static const char* errorToString(ERROR error) {
-    switch (error) {
-    case ERROR_NONE:
-        return "ERROR_NONE";
-    case ERROR_NULL_POINTER:
-        return "ERROR_NULL_POINTER";
-    case ERROR_INVALID_CAPACITY:
-        return "ERROR_INVALID_CAPACITY";
-    case ERROR_MEMORY_ALLOCATION:
-        return "ERROR_MEMORY_ALLOCATION";
-    case ERROR_EMPTY:
-        return "ERROR_EMPTY";
-    case ERROR_FULL:
-        return "ERROR_FULL";
+static const char* statusString(STATUS status) {
+    switch (status) {
+    case STATUS_SUCCESS:
+        return "success";
+    case STATUS_NULL_POINTER:
+        return "null pointer";
+    case STATUS_EMPTY:
+        return "stack is empty";
+    case STATUS_FULL:
+        return "stack is full";
     default:
-        return "ERROR_UNKNOWN";
+        return "unknown status";
     }
-}
-
-static int checkError(ERROR error, const char* operation) {
-    if (error == ERROR_NONE) {
-        return 1;
-    }
-
-    fprintf(stderr, "%s failed: %s\n", operation, errorToString(error));
-    return 0;
 }
 
 int main(void) {
-    arrayStackResult createResult = createArrayStack(3);
-    ArrayStack* stack;
-    arrayStackIntResult intResult;
-    stackElementResult elementResult;
-    ERROR error;
+    ArrayStack* stack = createArrayStack(3);
+    stackElement item;
+    STATUS status;
 
-    if (createResult.error != ERROR_NONE) {
-        fprintf(stderr, "createArrayStack failed: %s\n",
-            errorToString(createResult.error));
+    if (stack == NULL) {
+        fprintf(stderr, "Failed to create stack.\n");
         return EXIT_FAILURE;
     }
 
-    stack = createResult.value;
+    pushArrayStack(stack, 10);
+    pushArrayStack(stack, 20);
+    pushArrayStack(stack, 30);
+    printArrayStack(stack);
 
-    intResult = emptyArrayStack(stack);
-    if (intResult.error != ERROR_NONE) {
-        fprintf(stderr, "emptyArrayStack failed: %s\n",
-            errorToString(intResult.error));
-        destroyArrayStack(stack);
-        return EXIT_FAILURE;
-    }
-    printf("Initially empty: %s\n", intResult.value ? "yes" : "no");
+    status = pushArrayStack(stack, 40);
+    printf("Fourth push: %s\n", statusString(status));
 
-    if (!checkError(pushArrayStack(stack, 10), "pushArrayStack(10)") ||
-        !checkError(pushArrayStack(stack, 20), "pushArrayStack(20)") ||
-        !checkError(pushArrayStack(stack, 30), "pushArrayStack(30)")) {
-        destroyArrayStack(stack);
-        return EXIT_FAILURE;
+    status = peekArrayStack(stack, &item);
+    if (status == STATUS_SUCCESS) {
+        printf("Top item: %d\n", item);
     }
 
-    if (!checkError(printArrayStack(stack), "printArrayStack")) {
-        destroyArrayStack(stack);
-        return EXIT_FAILURE;
+    status = popArrayStack(stack, &item);
+    if (status == STATUS_SUCCESS) {
+        printf("Popped: %d\n", item);
     }
 
-    error = pushArrayStack(stack, 40);
-    printf("Push into full stack: %s\n", errorToString(error));
+    printArrayStack(stack);
+    printf("Size: %d\n", sizeArrayStack(stack));
+    printf("Capacity: %d\n", capacityArrayStack(stack));
+    printf("Is empty: %d\n", emptyArrayStack(stack));
+    printf("Is full: %d\n", fullArrayStack(stack));
 
-    elementResult = peekArrayStack(stack);
-    if (elementResult.error != ERROR_NONE) {
-        fprintf(stderr, "peekArrayStack failed: %s\n",
-            errorToString(elementResult.error));
-        destroyArrayStack(stack);
-        return EXIT_FAILURE;
-    }
-    printf("Top item: %d\n", elementResult.value);
+    clearArrayStack(stack);
+    printArrayStack(stack);
 
-    elementResult = popArrayStack(stack);
-    if (elementResult.error != ERROR_NONE) {
-        fprintf(stderr, "popArrayStack failed: %s\n",
-            errorToString(elementResult.error));
-        destroyArrayStack(stack);
-        return EXIT_FAILURE;
-    }
-    printf("Popped item: %d\n", elementResult.value);
+    status = popArrayStack(stack, &item);
+    printf("Pop after clear: %s\n", statusString(status));
 
-    if (!checkError(pushArrayStack(stack, 40), "pushArrayStack(40)")) {
-        destroyArrayStack(stack);
+    status = destroyArrayStack(stack);
+    if (status != STATUS_SUCCESS) {
+        fprintf(stderr, "destroy failed: %s\n", statusString(status));
         return EXIT_FAILURE;
     }
 
-    intResult = sizeArrayStack(stack);
-    if (intResult.error != ERROR_NONE) {
-        fprintf(stderr, "sizeArrayStack failed: %s\n",
-            errorToString(intResult.error));
-        destroyArrayStack(stack);
-        return EXIT_FAILURE;
-    }
-    printf("Current size: %d\n", intResult.value);
-
-    intResult = capacityArrayStack(stack);
-    if (intResult.error != ERROR_NONE) {
-        fprintf(stderr, "capacityArrayStack failed: %s\n",
-            errorToString(intResult.error));
-        destroyArrayStack(stack);
-        return EXIT_FAILURE;
-    }
-    printf("Capacity: %d\n", intResult.value);
-
-    if (!checkError(printArrayStack(stack), "printArrayStack")) {
-        destroyArrayStack(stack);
-        return EXIT_FAILURE;
-    }
-
-    if (!checkError(initArrayStack(stack), "initArrayStack")) {
-        destroyArrayStack(stack);
-        return EXIT_FAILURE;
-    }
-
-    elementResult = popArrayStack(stack);
-    printf("Pop from empty stack: %s\n", errorToString(elementResult.error));
-
-    if (!checkError(destroyArrayStack(stack), "destroyArrayStack")) {
-        return EXIT_FAILURE;
-    }
-
+    stack = NULL;
     return EXIT_SUCCESS;
 }

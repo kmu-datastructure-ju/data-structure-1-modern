@@ -3,56 +3,68 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static int checkError(ERROR error, const char* operation) {
-    if (error == ERROR_NONE) {
-        return 1;
+static const char* statusString(STATUS status) {
+    switch (status) {
+    case STATUS_SUCCESS:
+        return "success";
+    case STATUS_NULL_POINTER:
+        return "null pointer";
+    case STATUS_MEMORY_ALLOCATION_FAILED:
+        return "memory allocation failed";
+    case STATUS_EMPTY:
+        return "list is empty";
+    case STATUS_OUT_OF_RANGE:
+        return "position out of range";
+    case STATUS_NODE_NOT_FOUND:
+        return "node not found";
+    default:
+        return "unknown status";
     }
-
-    printf("%s failed with error code %d.\n", operation, error);
-    return 0;
 }
 
 int main(void) {
-    linkedListResult createResult = createLinkedList();
-    if (createResult.error != ERROR_NONE) {
-        printf("createLinkedList failed.\n");
+    LinkedList* list = createLinkedList();
+    PointType item = {0, 0, NULL};
+    STATUS status;
+
+    if (list == NULL) {
+        fprintf(stderr, "Failed to create list.\n");
         return EXIT_FAILURE;
     }
 
-    LinkedList* list = createResult.value;
+    insertFirstLinkedList(list, (PointType){10, 10, NULL});
+    insertLastLinkedList(list, (PointType){30, 30, NULL});
+    insertAtLinkedList(list, 1, (PointType){20, 20, NULL});
+    printLinkedList(list);
 
-    if (!checkError(insertFirstLinkedList(list, (PointType) { 10, 20, NULL }), "insertFirst")) {
-        destroyLinkedList(list);
+    status = getItemLinkedList(list, 1, &item);
+    if (status == STATUS_SUCCESS) {
+        printf("Item at 1: (%d, %d)\n", item.x, item.y);
+    }
+
+    replaceItemLinkedList(list, 1, (PointType){25, 25, NULL});
+    printLinkedList(list);
+
+    deleteFirstLinkedList(list, &item);
+    printf("Deleted first: (%d, %d)\n", item.x, item.y);
+
+    deleteLastLinkedList(list, &item);
+    printf("Deleted last: (%d, %d)\n", item.x, item.y);
+
+    printLinkedList(list);
+    printf("Size: %d\n", sizeLinkedList(list));
+    printf("Is empty: %d\n", isEmptyLinkedList(list));
+
+    clearLinkedList(list);
+    status = deleteFirstLinkedList(list, &item);
+    printf("Delete from empty list: %s\n", statusString(status));
+
+    status = destroyLinkedList(list);
+    if (status != STATUS_SUCCESS) {
+        fprintf(stderr, "destroy failed: %s\n", statusString(status));
         return EXIT_FAILURE;
     }
 
-    checkError(insertLastLinkedList(list, (PointType) { 30, 40, NULL }), "insertLast");
-    checkError(insertAtLinkedList(list, 1, (PointType) { 50, 60, NULL }), "insertAt");
-    printLinkedList(list);
-
-    pointTypeResult item = getItemLinkedList(list, 1);
-    if (item.error == ERROR_NONE) {
-        printf("Item at index 1: (%d, %d)\n", item.value.x, item.value.y);
-    }
-
-    checkError(
-        replaceItemLinkedList(list, 1, (PointType) { 70, 80, NULL }),
-        "replaceItem"
-    );
-
-    pointTypeResult deleted = deleteAtLinkedList(list, 0);
-    if (deleted.error == ERROR_NONE) {
-        printf("Deleted: (%d, %d)\n", deleted.value.x, deleted.value.y);
-    }
-
-    printLinkedList(list);
-    checkError(initLinkedList(list), "initLinkedList");
-
-    linkedListIntResult emptyResult = isEmptyLinkedList(list);
-    if (emptyResult.error == ERROR_NONE) {
-        printf("Is empty: %s\n", emptyResult.value ? "yes" : "no");
-    }
-
-    checkError(destroyLinkedList(list), "destroyLinkedList");
+    list = NULL;
     return EXIT_SUCCESS;
 }

@@ -1,47 +1,46 @@
+#include "Calculator.h"
+
 #include <stdio.h>
-#include <string.h>
+#include <stdlib.h>
 
-#include "calculator.h"
-
-#define EXPRESSION_BUFFER_SIZE 256
+#define EXPRESSION_CAPACITY 256
 
 int main(void) {
-    char infix[EXPRESSION_BUFFER_SIZE];
-    char postfix[EXPRESSION_BUFFER_SIZE];
-    CALCULATOR_ERROR convertError;
-    calculatorIntResult evaluationResult;
+    char infix[EXPRESSION_CAPACITY];
+    char postfix[EXPRESSION_CAPACITY];
+    int value;
+    CALCULATOR_STATUS status;
 
     printf("Enter an infix expression using single-digit operands: ");
 
     if (fgets(infix, sizeof(infix), stdin) == NULL) {
-        fprintf(stderr, "Input error.\n");
-        return 1;
+        fprintf(stderr, "Failed to read expression.\n");
+        return EXIT_FAILURE;
     }
 
-    infix[strcspn(infix, "\n")] = '\0';
-
-    convertError = infixToPostfix(infix, postfix, sizeof(postfix));
-    if (convertError != CALCULATOR_ERROR_NONE) {
+    status = infixToPostfix(infix, postfix, sizeof(postfix));
+    if (status != CALCULATOR_STATUS_SUCCESS) {
         fprintf(
             stderr,
             "Conversion failed: %s\n",
-            calculatorErrorString(convertError)
+            calculatorStatusString(status)
         );
-        return 1;
+        return EXIT_FAILURE;
     }
 
     printf("Postfix: %s\n", postfix);
 
-    evaluationResult = evalPostfix(postfix);
-    if (evaluationResult.error != CALCULATOR_ERROR_NONE) {
+    status = evalPostfix(postfix, &value);
+    if (status != CALCULATOR_STATUS_SUCCESS) {
         fprintf(
             stderr,
             "Evaluation failed: %s\n",
-            calculatorErrorString(evaluationResult.error)
+            calculatorStatusString(status)
         );
-        return 1;
+        return EXIT_FAILURE;
     }
 
-    printf("Result: %d\n", evaluationResult.value);
-    return 0;
+    printf("Result: %d\n", value);
+
+    return EXIT_SUCCESS;
 }

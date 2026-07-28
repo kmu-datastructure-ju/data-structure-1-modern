@@ -21,66 +21,86 @@ static PointType* createNode(PointType item) {
 static PointType* nodeAt(DLinkedList* list, int position) {
     if (position < list->size / 2) {
         PointType* current = list->head.next;
+
         for (int i = 0; i < position; i++) {
             current = current->next;
         }
+
         return current;
     }
 
-    PointType* current = list->head.prev;
-    for (int i = list->size - 1; i > position; i--) {
-        current = current->prev;
+    {
+        PointType* current = list->head.prev;
+
+        for (int i = list->size - 1; i > position; i--) {
+            current = current->prev;
+        }
+
+        return current;
     }
-    return current;
 }
 
-static const PointType* constNodeAt(const DLinkedList* list, int position) {
+static const PointType* constNodeAt(
+    const DLinkedList* list,
+    int position
+) {
     if (position < list->size / 2) {
         const PointType* current = list->head.next;
+
         for (int i = 0; i < position; i++) {
             current = current->next;
         }
+
         return current;
     }
 
-    const PointType* current = list->head.prev;
-    for (int i = list->size - 1; i > position; i--) {
-        current = current->prev;
+    {
+        const PointType* current = list->head.prev;
+
+        for (int i = list->size - 1; i > position; i--) {
+            current = current->prev;
+        }
+
+        return current;
     }
-    return current;
 }
 
-static void linkBetween(PointType* previous, PointType* next, PointType* node) {
+static void linkBetween(
+    PointType* previous,
+    PointType* next,
+    PointType* node
+) {
     node->prev = previous;
     node->next = next;
     previous->next = node;
     next->prev = node;
 }
 
-static pointTypeResult removeNode(DLinkedList* list, PointType* target) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL, NULL} };
+static void copyItem(const PointType* source, PointType* destination) {
+    destination->x = source->x;
+    destination->y = source->y;
+    destination->prev = NULL;
+    destination->next = NULL;
+}
 
+static void removeNode(
+    DLinkedList* list,
+    PointType* target,
+    PointType* outItem
+) {
     target->prev->next = target->next;
     target->next->prev = target->prev;
 
-    result.value.x = target->x;
-    result.value.y = target->y;
-    result.value.prev = NULL;
-    result.value.next = NULL;
-
+    copyItem(target, outItem);
     free(target);
     list->size--;
-
-    return result;
 }
 
-dLinkedListResult createDLinkedList(void) {
-    dLinkedListResult result = { ERROR_NONE, NULL };
+DLinkedList* createDLinkedList(void) {
     DLinkedList* list = malloc(sizeof(*list));
 
     if (list == NULL) {
-        result.error = ERROR_MEMORY_ALLOCATION;
-        return result;
+        return NULL;
     }
 
     list->head.x = 0;
@@ -88,31 +108,35 @@ dLinkedListResult createDLinkedList(void) {
     list->head.prev = &list->head;
     list->head.next = &list->head;
     list->size = 0;
-    result.value = list;
 
-    return result;
+    return list;
 }
 
-ERROR destroyDLinkedList(DLinkedList* list) {
+STATUS destroyDLinkedList(DLinkedList* list) {
+    STATUS status;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    ERROR error = initDLinkedList(list);
-    if (error != ERROR_NONE) {
-        return error;
+    status = clearDLinkedList(list);
+    if (status != STATUS_SUCCESS) {
+        return status;
     }
 
     free(list);
-    return ERROR_NONE;
+
+    return STATUS_SUCCESS;
 }
 
-ERROR initDLinkedList(DLinkedList* list) {
+STATUS clearDLinkedList(DLinkedList* list) {
+    PointType* current;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    PointType* current = list->head.next;
+    current = list->head.next;
 
     while (current != &list->head) {
         PointType* next = current->next;
@@ -124,76 +148,75 @@ ERROR initDLinkedList(DLinkedList* list) {
     list->head.next = &list->head;
     list->size = 0;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-dLinkedListIntResult isEmptyDLinkedList(const DLinkedList* list) {
-    dLinkedListIntResult result = { ERROR_NONE, 0 };
-
+int isEmptyDLinkedList(const DLinkedList* list) {
     if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+        return -1;
     }
 
-    result.value = (list->size == 0);
-    return result;
+    return list->size == 0;
 }
 
-dLinkedListIntResult sizeDLinkedList(const DLinkedList* list) {
-    dLinkedListIntResult result = { ERROR_NONE, 0 };
-
+int sizeDLinkedList(const DLinkedList* list) {
     if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+        return -1;
     }
 
-    result.value = list->size;
-    return result;
+    return list->size;
 }
 
-ERROR insertFirstDLinkedList(DLinkedList* list, PointType item) {
+STATUS insertFirstDLinkedList(DLinkedList* list, PointType item) {
+    PointType* node;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    PointType* node = createNode(item);
+    node = createNode(item);
     if (node == NULL) {
-        return ERROR_MEMORY_ALLOCATION;
+        return STATUS_MEMORY_ALLOCATION_FAILED;
     }
 
     linkBetween(&list->head, list->head.next, node);
     list->size++;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-ERROR insertLastDLinkedList(DLinkedList* list, PointType item) {
+STATUS insertLastDLinkedList(DLinkedList* list, PointType item) {
+    PointType* node;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    PointType* node = createNode(item);
+    node = createNode(item);
     if (node == NULL) {
-        return ERROR_MEMORY_ALLOCATION;
+        return STATUS_MEMORY_ALLOCATION_FAILED;
     }
 
     linkBetween(list->head.prev, &list->head, node);
     list->size++;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-ERROR insertAtDLinkedList(
+STATUS insertAtDLinkedList(
     DLinkedList* list,
     int position,
     PointType item
 ) {
+    PointType* next;
+    PointType* node;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
     if (position < 0 || position > list->size) {
-        return ERROR_OUT_OF_RANGE;
+        return STATUS_OUT_OF_RANGE;
     }
 
     if (position == 0) {
@@ -204,120 +227,136 @@ ERROR insertAtDLinkedList(
         return insertLastDLinkedList(list, item);
     }
 
-    PointType* next = nodeAt(list, position);
-    PointType* node = createNode(item);
+    next = nodeAt(list, position);
+    node = createNode(item);
     if (node == NULL) {
-        return ERROR_MEMORY_ALLOCATION;
+        return STATUS_MEMORY_ALLOCATION_FAILED;
     }
 
     linkBetween(next->prev, next, node);
     list->size++;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult deleteFirstDLinkedList(DLinkedList* list) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL, NULL} };
-
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+STATUS deleteFirstDLinkedList(
+    DLinkedList* list,
+    PointType* outItem
+) {
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (list->size == 0) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (isEmptyDLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
-    return removeNode(list, list->head.next);
+    removeNode(list, list->head.next, outItem);
+
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult deleteLastDLinkedList(DLinkedList* list) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL, NULL} };
-
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+STATUS deleteLastDLinkedList(
+    DLinkedList* list,
+    PointType* outItem
+) {
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (list->size == 0) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (isEmptyDLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
-    return removeNode(list, list->head.prev);
+    removeNode(list, list->head.prev, outItem);
+
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult deleteAtDLinkedList(DLinkedList* list, int position) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL, NULL} };
-
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+STATUS deleteAtDLinkedList(
+    DLinkedList* list,
+    int position,
+    PointType* outItem
+) {
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (list->size == 0) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (isEmptyDLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
     if (position < 0 || position >= list->size) {
-        result.error = ERROR_OUT_OF_RANGE;
-        return result;
+        return STATUS_OUT_OF_RANGE;
     }
 
-    return removeNode(list, nodeAt(list, position));
+    removeNode(list, nodeAt(list, position), outItem);
+
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult getItemDLinkedList(const DLinkedList* list, int position) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL, NULL} };
+STATUS getItemDLinkedList(
+    const DLinkedList* list,
+    int position,
+    PointType* outItem
+) {
+    const PointType* node;
 
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
+    }
+
+    if (isEmptyDLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
     if (position < 0 || position >= list->size) {
-        result.error = ERROR_OUT_OF_RANGE;
-        return result;
+        return STATUS_OUT_OF_RANGE;
     }
 
-    const PointType* node = constNodeAt(list, position);
-    result.value.x = node->x;
-    result.value.y = node->y;
+    node = constNodeAt(list, position);
+    copyItem(node, outItem);
 
-    return result;
+    return STATUS_SUCCESS;
 }
 
-ERROR replaceItemDLinkedList(
+STATUS replaceItemDLinkedList(
     DLinkedList* list,
     int position,
     PointType item
 ) {
+    PointType* node;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
+    }
+
+    if (isEmptyDLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
     if (position < 0 || position >= list->size) {
-        return ERROR_OUT_OF_RANGE;
+        return STATUS_OUT_OF_RANGE;
     }
 
-    PointType* node = nodeAt(list, position);
+    node = nodeAt(list, position);
     node->x = item.x;
     node->y = item.y;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-ERROR printDLinkedList(const DLinkedList* list) {
+STATUS printDLinkedList(const DLinkedList* list) {
+    const PointType* current;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    printf("DLinkedList (forward):\n");
+    printf("Double LinkedList (forward):\n");
     printf("Size: %d\n", list->size);
 
-    const PointType* current = list->head.next;
+    current = list->head.next;
     for (int i = 0; i < list->size; i++) {
         printf(
             "[%d] x: %d, y: %d, prev: %p, next: %p\n",
@@ -330,18 +369,20 @@ ERROR printDLinkedList(const DLinkedList* list) {
         current = current->next;
     }
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-ERROR printReverseDLinkedList(const DLinkedList* list) {
+STATUS printReverseDLinkedList(const DLinkedList* list) {
+    const PointType* current;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    printf("DLinkedList (reverse):\n");
+    printf("Double LinkedList (reverse):\n");
     printf("Size: %d\n", list->size);
 
-    const PointType* current = list->head.prev;
+    current = list->head.prev;
     for (int i = list->size - 1; i >= 0; i--) {
         printf(
             "[%d] x: %d, y: %d, prev: %p, next: %p\n",
@@ -354,5 +395,5 @@ ERROR printReverseDLinkedList(const DLinkedList* list) {
         current = current->prev;
     }
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }

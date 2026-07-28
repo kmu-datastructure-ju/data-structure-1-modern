@@ -27,7 +27,10 @@ static PointType* nodeAt(CLinkedList* list, int position) {
     return current;
 }
 
-static const PointType* constNodeAt(const CLinkedList* list, int position) {
+static const PointType* constNodeAt(
+    const CLinkedList* list,
+    int position
+) {
     const PointType* current = list->tail->next;
 
     for (int i = 0; i < position; i++) {
@@ -37,49 +40,59 @@ static const PointType* constNodeAt(const CLinkedList* list, int position) {
     return current;
 }
 
-cLinkedListResult createCLinkedList(void) {
-    cLinkedListResult result = { ERROR_NONE, NULL };
+static void copyItem(const PointType* source, PointType* destination) {
+    destination->x = source->x;
+    destination->y = source->y;
+    destination->next = NULL;
+}
+
+CLinkedList* createCLinkedList(void) {
     CLinkedList* list = malloc(sizeof(*list));
 
     if (list == NULL) {
-        result.error = ERROR_MEMORY_ALLOCATION;
-        return result;
+        return NULL;
     }
 
     list->tail = NULL;
     list->size = 0;
-    result.value = list;
 
-    return result;
+    return list;
 }
 
-ERROR destroyCLinkedList(CLinkedList* list) {
+STATUS destroyCLinkedList(CLinkedList* list) {
+    STATUS status;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    ERROR error = initCLinkedList(list);
-    if (error != ERROR_NONE) {
-        return error;
+    status = clearCLinkedList(list);
+    if (status != STATUS_SUCCESS) {
+        return status;
     }
 
     free(list);
-    return ERROR_NONE;
+
+    return STATUS_SUCCESS;
 }
 
-ERROR initCLinkedList(CLinkedList* list) {
+STATUS clearCLinkedList(CLinkedList* list) {
+    PointType* current;
+    int nodeCount;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
     if (list->size == 0) {
         list->tail = NULL;
-        return ERROR_NONE;
+        return STATUS_SUCCESS;
     }
 
-    PointType* current = list->tail->next;
+    current = list->tail->next;
+    nodeCount = list->size;
 
-    for (int i = 0; i < list->size; i++) {
+    for (int i = 0; i < nodeCount; i++) {
         PointType* next = current->next;
         free(current);
         current = next;
@@ -88,41 +101,35 @@ ERROR initCLinkedList(CLinkedList* list) {
     list->tail = NULL;
     list->size = 0;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-cLinkedListIntResult isEmptyCLinkedList(const CLinkedList* list) {
-    cLinkedListIntResult result = { ERROR_NONE, 0 };
-
+int isEmptyCLinkedList(const CLinkedList* list) {
     if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+        return -1;
     }
 
-    result.value = (list->size == 0);
-    return result;
+    return list->size == 0;
 }
 
-cLinkedListIntResult sizeCLinkedList(const CLinkedList* list) {
-    cLinkedListIntResult result = { ERROR_NONE, 0 };
-
+int sizeCLinkedList(const CLinkedList* list) {
     if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+        return -1;
     }
 
-    result.value = list->size;
-    return result;
+    return list->size;
 }
 
-ERROR insertFirstCLinkedList(CLinkedList* list, PointType item) {
+STATUS insertFirstCLinkedList(CLinkedList* list, PointType item) {
+    PointType* node;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    PointType* node = createNode(item);
+    node = createNode(item);
     if (node == NULL) {
-        return ERROR_MEMORY_ALLOCATION;
+        return STATUS_MEMORY_ALLOCATION_FAILED;
     }
 
     if (list->size == 0) {
@@ -135,34 +142,41 @@ ERROR insertFirstCLinkedList(CLinkedList* list, PointType item) {
     }
 
     list->size++;
-    return ERROR_NONE;
+
+    return STATUS_SUCCESS;
 }
 
-ERROR insertLastCLinkedList(CLinkedList* list, PointType item) {
+STATUS insertLastCLinkedList(CLinkedList* list, PointType item) {
+    STATUS status;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    ERROR error = insertFirstCLinkedList(list, item);
-    if (error != ERROR_NONE) {
-        return error;
+    status = insertFirstCLinkedList(list, item);
+    if (status != STATUS_SUCCESS) {
+        return status;
     }
 
     list->tail = list->tail->next;
-    return ERROR_NONE;
+
+    return STATUS_SUCCESS;
 }
 
-ERROR insertAtCLinkedList(
+STATUS insertAtCLinkedList(
     CLinkedList* list,
     int position,
     PointType item
 ) {
+    PointType* node;
+    PointType* previous;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
     if (position < 0 || position > list->size) {
-        return ERROR_OUT_OF_RANGE;
+        return STATUS_OUT_OF_RANGE;
     }
 
     if (position == 0) {
@@ -173,35 +187,35 @@ ERROR insertAtCLinkedList(
         return insertLastCLinkedList(list, item);
     }
 
-    PointType* node = createNode(item);
+    node = createNode(item);
     if (node == NULL) {
-        return ERROR_MEMORY_ALLOCATION;
+        return STATUS_MEMORY_ALLOCATION_FAILED;
     }
 
-    PointType* previous = nodeAt(list, position - 1);
+    previous = nodeAt(list, position - 1);
     node->next = previous->next;
     previous->next = node;
     list->size++;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult deleteFirstCLinkedList(CLinkedList* list) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL} };
+STATUS deleteFirstCLinkedList(
+    CLinkedList* list,
+    PointType* outItem
+) {
+    PointType* target;
 
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (list->size == 0) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (isEmptyCLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
-    PointType* target = list->tail->next;
-    result.value.x = target->x;
-    result.value.y = target->y;
+    target = list->tail->next;
+    copyItem(target, outItem);
 
     if (list->size == 1) {
         list->tail = NULL;
@@ -213,133 +227,146 @@ pointTypeResult deleteFirstCLinkedList(CLinkedList* list) {
     free(target);
     list->size--;
 
-    return result;
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult deleteLastCLinkedList(CLinkedList* list) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL} };
+STATUS deleteLastCLinkedList(
+    CLinkedList* list,
+    PointType* outItem
+) {
+    PointType* previous;
+    PointType* target;
 
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (list->size == 0) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (isEmptyCLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
     if (list->size == 1) {
-        return deleteFirstCLinkedList(list);
+        return deleteFirstCLinkedList(list, outItem);
     }
 
-    PointType* previous = nodeAt(list, list->size - 2);
-    PointType* target = list->tail;
-
-    result.value.x = target->x;
-    result.value.y = target->y;
+    previous = nodeAt(list, list->size - 2);
+    target = list->tail;
+    copyItem(target, outItem);
 
     previous->next = target->next;
     list->tail = previous;
-
-    free(target);
     list->size--;
 
-    return result;
+    free(target);
+
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult deleteAtCLinkedList(CLinkedList* list, int position) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL} };
+STATUS deleteAtCLinkedList(
+    CLinkedList* list,
+    int position,
+    PointType* outItem
+) {
+    PointType* previous;
+    PointType* target;
 
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
     }
 
-    if (list->size == 0) {
-        result.error = ERROR_EMPTY;
-        return result;
+    if (isEmptyCLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
     if (position < 0 || position >= list->size) {
-        result.error = ERROR_OUT_OF_RANGE;
-        return result;
+        return STATUS_OUT_OF_RANGE;
     }
 
     if (position == 0) {
-        return deleteFirstCLinkedList(list);
+        return deleteFirstCLinkedList(list, outItem);
     }
 
     if (position == list->size - 1) {
-        return deleteLastCLinkedList(list);
+        return deleteLastCLinkedList(list, outItem);
     }
 
-    PointType* previous = nodeAt(list, position - 1);
-    PointType* target = previous->next;
+    previous = nodeAt(list, position - 1);
+    target = previous->next;
     previous->next = target->next;
-
-    result.value.x = target->x;
-    result.value.y = target->y;
-
-    free(target);
     list->size--;
 
-    return result;
+    copyItem(target, outItem);
+    free(target);
+
+    return STATUS_SUCCESS;
 }
 
-pointTypeResult getItemCLinkedList(const CLinkedList* list, int position) {
-    pointTypeResult result = { ERROR_NONE, {0, 0, NULL} };
+STATUS getItemCLinkedList(
+    const CLinkedList* list,
+    int position,
+    PointType* outItem
+) {
+    const PointType* node;
 
-    if (list == NULL) {
-        result.error = ERROR_NULL_POINTER;
-        return result;
+    if (list == NULL || outItem == NULL) {
+        return STATUS_NULL_POINTER;
+    }
+
+    if (isEmptyCLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
     if (position < 0 || position >= list->size) {
-        result.error = ERROR_OUT_OF_RANGE;
-        return result;
+        return STATUS_OUT_OF_RANGE;
     }
 
-    const PointType* node = constNodeAt(list, position);
-    result.value.x = node->x;
-    result.value.y = node->y;
+    node = constNodeAt(list, position);
+    copyItem(node, outItem);
 
-    return result;
+    return STATUS_SUCCESS;
 }
 
-ERROR replaceItemCLinkedList(
+STATUS replaceItemCLinkedList(
     CLinkedList* list,
     int position,
     PointType item
 ) {
+    PointType* node;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
+    }
+
+    if (isEmptyCLinkedList(list)) {
+        return STATUS_EMPTY;
     }
 
     if (position < 0 || position >= list->size) {
-        return ERROR_OUT_OF_RANGE;
+        return STATUS_OUT_OF_RANGE;
     }
 
-    PointType* node = nodeAt(list, position);
+    node = nodeAt(list, position);
     node->x = item.x;
     node->y = item.y;
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
 
-ERROR printCLinkedList(const CLinkedList* list) {
+STATUS printCLinkedList(const CLinkedList* list) {
+    const PointType* current;
+
     if (list == NULL) {
-        return ERROR_NULL_POINTER;
+        return STATUS_NULL_POINTER;
     }
 
-    printf("CLinkedList:\n");
+    printf("Circular LinkedList:\n");
     printf("Size: %d\n", list->size);
 
     if (list->size == 0) {
-        return ERROR_NONE;
+        return STATUS_SUCCESS;
     }
 
-    const PointType* current = list->tail->next;
+    current = list->tail->next;
 
     for (int i = 0; i < list->size; i++) {
         printf(
@@ -352,5 +379,5 @@ ERROR printCLinkedList(const CLinkedList* list) {
         current = current->next;
     }
 
-    return ERROR_NONE;
+    return STATUS_SUCCESS;
 }
